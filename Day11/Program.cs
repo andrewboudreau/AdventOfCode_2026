@@ -74,9 +74,11 @@ static List<Segment> Histogram(IReadOnlyList<Instruction> program)
 }
 
 /// <summary>Every accumulator value in [Lo, Hi] is currently reached by exactly Count starting values.</summary>
-record Segment(long Lo, long Hi, long Count)
+readonly record struct Segment(long Lo, long Hi, long Count)
 {
-    // stand-in for infinity; the program's constants (~10^14) can never push it near overflow
+    // Stand-in for infinity; the program's constants (~10^14) can never push it near overflow. Range ends
+    // that start at +-Inf drift by the constants applied, so counts are exact only for values within
+    // Inf - sum(|X|) of zero, which covers 2026 by a wide margin.
     public const long Inf = long.MaxValue / 4;
 
     /// <summary>Overlapping pieces add up: sweep the boundaries and rebuild disjoint segments.</summary>
@@ -110,7 +112,7 @@ enum Op { Add, SubtractFrom }
 enum Cond { Always, LessThan, GreaterThan }
 
 /// <summary>One line of the logistics software: an operation plus an optional guard.</summary>
-record Instruction(Op Op, long X, Cond Cond, long Y)
+readonly record struct Instruction(Op Op, long X, Cond Cond, long Y)
 {
     public static Instruction Parse(string line)
     {
@@ -118,9 +120,9 @@ record Instruction(Op Op, long X, Cond Cond, long Y)
         var parts = line.Split(" if acc ");
         var rhs = parts[0]["acc = ".Length..];
 
-        var (op, x) = rhs.StartsWith("acc + ")
+        var (op, x) = rhs.StartsWith("acc + ", StringComparison.Ordinal)
             ? (Op.Add, long.Parse(rhs["acc + ".Length..]))
-            : (Op.SubtractFrom, long.Parse(rhs[..rhs.IndexOf(" - acc")]));
+            : (Op.SubtractFrom, long.Parse(rhs[..rhs.IndexOf(" - acc", StringComparison.Ordinal)]));
 
         if (parts.Length == 1)
             return new(op, x, Cond.Always, 0);

@@ -9,20 +9,24 @@ video that explains how the solution works.
 
 ```bash
 # Build entire solution
-dotnet build AdventOfCode_2026.sln
+dotnet build AdventOfCode_2026.slnx
 
-# Run a specific day
-dotnet run --project Day01 -- Day01/problem.txt
+# Run a day (the input path is relative to the day's folder)
+dotnet run --project Day01 -- problem.txt
+dotnet run --project Day01 -- sample.txt
+
+# Check every day against the recorded answers (tools/expected.json)
+python tools/verify.py
 ```
 
 ## Project Structure
 
 | Folder | Description |
 |--------|-------------|
-| Day00  | Shared utilities library |
+| Day00  | Shared library: `Input` (`ReadLines`, `ReadRecords`), `Output` (`ToConsole`), `CharGrid` (character maps with BFS) |
 | Day01+ | Daily puzzle solutions (`Program.cs`, `readme.md`, `visualize.html`, `video/`) |
 | tools/video | `aocvideo.py`, the toolkit that renders the narrated explainer videos |
-| tools  | `embed_inputs.py` (inlines inputs into visualizers), `build_site.py` (regenerates this README and `index.html`) |
+| tools  | `verify.py` (regression check of every answer), `embed_inputs.py` (inlines inputs into visualizers), `build_site.py` (regenerates this README and `index.html`) |
 
 ## Solutions
 

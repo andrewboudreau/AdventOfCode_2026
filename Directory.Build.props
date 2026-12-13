@@ -1,0 +1,34 @@
+<Project>
+
+  <!-- Shared by every project in the repo: the Day00 library and the DayXX console apps. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <!-- Short-lived console apps: skip ICU, and skip tier-0 PGO instrumentation
+         (it never pays back before the process exits). -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TieredPGO>false</TieredPGO>
+
+    <!-- The IDExxxx rules given a severity in .editorconfig are checked by the build too. -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <!-- Everything except the Day00 library is a puzzle solution. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' != 'Day00'">
+    <OutputType>Exe</OutputType>
+    <!-- Run from the project folder, so sample.txt / problem.txt resolve next to Program.cs
+         (inputs are passed by path and are not copied to bin). -->
+    <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Day00'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Day00\Day00.csproj" />
+    <Using Include="Day00" />
+    <Using Include="System.Text" />
+    <Using Include="Day00.Input" Static="true" />
+  </ItemGroup>
+
+</Project>

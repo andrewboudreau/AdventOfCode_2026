@@ -49,7 +49,7 @@ string Rearrange(string instructions)
     var left = new int[N];
     foreach (var c in instructions) left[Colors.IndexOf(c)]++;
 
-    var order = new System.Text.StringBuilder(instructions.Length);
+    var order = new StringBuilder(instructions.Length);
     var at = Colors.IndexOf('r');
     for (var i = 0; i < instructions.Length; i++)
         for (var d = N; d >= 1; d--)

@@ -95,7 +95,7 @@ def example_scene(img, d, p):
 
 
 CODE = [
-    "record Instruction(Op Op, long X, Cond Cond, long Y)",
+    "readonly record struct Instruction(Op Op, long X, Cond Cond, long Y)",
     "{",
     "    public bool Applies(long acc) => Cond switch",
     "    {",

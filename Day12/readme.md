@@ -36,7 +36,7 @@ while (pq.TryDequeue(out var u, out long d))
     var g = gadgets[plan[u.r][u.c]];
     for (int b = 0; b < 4; b++)   // walk through this cell to another of its doors
         if (g[u.door, b] < Inf) Relax(u.r, u.c, b, d + g[u.door, b]);
-    var (dr, dc) = Steps[u.door];  // step out through this door into the neighbour
+    var (dr, dc) = CharGrid.Steps[u.door];  // step out through this door into the neighbour
     int nr = u.r + dr, nc = u.c + dc;
     if (nr >= 0 && nc >= 0 && nr < n && nc < n) Relax(nr, nc, (u.door + 2) % 4, d + 1);
 }

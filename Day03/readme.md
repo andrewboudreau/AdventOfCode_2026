@@ -17,14 +17,14 @@ Now count the rotated squares too: any square whose four corners are all trees, 
 Count each square exactly once, by its top-left corner and its side length `k`. Try every tree as the top-left corner, try every `k` that still fits on the map, and check the other three corners:
 
 ```csharp
-var map = ReadLines().Where(l => l.Length > 0).ToArray();
-int rows = map.Length, cols = map.Max(l => l.Length);
+var map = new CharGrid(ReadLines());
+int rows = map.Height, cols = map.Width;
 
-bool Tree(int r, int c) => r >= 0 && c >= 0 && r < rows && c < map[r].Length && map[r][c] == '#';
+bool Tree(int r, int c) => map.At(r, c) == '#';   // off the map counts as "no tree"
 
 long squares = 0;
 for (var r = 0; r < rows; r++)
-    for (var c = 0; c < map[r].Length; c++)
+    for (var c = 0; c < cols; c++)
     {
         if (!Tree(r, c)) continue;                  // top-left corner
         for (var k = 1; r + k < rows && c + k < cols; k++)

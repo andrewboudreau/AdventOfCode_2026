@@ -23,7 +23,7 @@
 // pair bound is admissible, and a bounded BFS that only keeps states with
 // depth + bound <= limit, raising the limit until a goal is found, is exact.
 
-var regions = ReadRecords(lines => new Region(lines)).ToList();
+var regions = ReadRecords().Select(lines => new Region(lines)).ToList();
 
 long part1 = 1;
 foreach (var region in regions)
@@ -49,60 +49,30 @@ part2.ToConsole(x => $"Part 2: {x}");
 /// One robot's little world for Part 2: the tiles of its compartment, where each
 /// direction takes it from each tile, and which tiles are shelters.
 /// </summary>
-class Robot
+/// <param name="Next">Next[tile, dir] = where the robot ends up (it stays put when blocked).</param>
+/// <param name="Shelter">Shelter[tile] = the tile is a shelter.</param>
+/// <param name="Prev">Prev[tile, dir] = the tiles that reach <c>tile</c> with dir (reverse of Next, for backward BFS).</param>
+sealed record Robot(int[,] Next, bool[] Shelter, List<int>[,] Prev)
 {
     public int Size => Shelter.Length;
-    public int[,] Next = new int[0, 4];   // Next[tile, dir] (stays put when blocked)
-    public bool[] Shelter = [];
-    public List<int>[,] Prev = new List<int>[0, 4]; // reverse of Next, for backward BFS
 }
 
 class Region
 {
-    public string[] Map { get; }
-    public int Width => Map[0].Length;
-    public int Height => Map.Length;
-    public List<(int R, int C)> Robots { get; } = [];
-    public List<(int R, int C)> Shelters { get; } = [];
+    public CharGrid Map { get; }
+    public int Width => Map.Width;
+    public int Height => Map.Height;
+    public List<(int R, int C)> Robots { get; }
+    public List<(int R, int C)> Shelters { get; }
 
     public Region(string[] map)
     {
-        Map = map;
-        for (var r = 0; r < Height; r++)
-            for (var c = 0; c < Width; c++)
-                if (map[r][c] == '@') Robots.Add((r, c));
-                else if (map[r][c] == 'S') Shelters.Add((r, c));
+        Map = new CharGrid(map);
+        Robots = [.. Map.Find('@')];
+        Shelters = [.. Map.Find('S')];
     }
 
-    static readonly (int DR, int DC)[] Steps = [(-1, 0), (1, 0), (0, -1), (0, 1)];
-
-    bool Open(int r, int c) => r >= 0 && c >= 0 && r < Height && c < Width && Map[r][c] != '#';
-
-    /// <summary>Breadth-first search: steps from start to every tile (-1 = unreachable).</summary>
-    public int[,] Distances((int R, int C) start)
-    {
-        var dist = new int[Height, Width];
-        for (var r = 0; r < Height; r++)
-            for (var c = 0; c < Width; c++)
-                dist[r, c] = -1;
-
-        var queue = new Queue<(int R, int C)>();
-        dist[start.R, start.C] = 0;
-        queue.Enqueue(start);
-        while (queue.TryDequeue(out var p))
-        {
-            foreach (var (dr, dc) in Steps)
-            {
-                var (nr, nc) = (p.R + dr, p.C + dc);
-                if (Open(nr, nc) && dist[nr, nc] < 0)
-                {
-                    dist[nr, nc] = dist[p.R, p.C] + 1;
-                    queue.Enqueue((nr, nc));
-                }
-            }
-        }
-        return dist;
-    }
+    bool Open(int r, int c) => Map.At(r, c, '#') != '#';
 
     /// <summary>
     /// Fewest moves to put every robot in a distinct shelter: a min-cost assignment of
@@ -118,7 +88,7 @@ class Region
         // cost[i][j] = BFS distance from robot i to shelter j
         var cost = Robots.Select(robot =>
         {
-            var dist = Distances(robot);
+            var dist = Map.Distances(robot, ch => ch != '#');   // BFS, -1 = unreachable
             return Shelters.Select(s => dist[s.R, s.C] < 0 ? Inf : dist[s.R, s.C]).ToArray();
         }).ToArray();
 
@@ -149,28 +119,29 @@ class Region
         var tiles = new List<(int R, int C)> { start };
         var index = new Dictionary<(int, int), int> { [start] = 0 };
         for (var i = 0; i < tiles.Count; i++)
-            foreach (var (dr, dc) in Steps)
+        {
+            var (r, c) = tiles[i];
+            foreach (var (dr, dc) in CharGrid.Steps)
             {
-                var n = (tiles[i].R + dr, tiles[i].C + dc);
+                var n = (r + dr, c + dc);
                 if (Open(n.Item1, n.Item2) && index.TryAdd(n, tiles.Count)) tiles.Add(n);
             }
-        if (tiles.Count(t => Map[t.R][t.C] == '@') > 1)
+        }
+        if (tiles.Count(t => Map[t] == '@') > 1)
             throw new NotSupportedException("two robots share a compartment; broadcast collisions not modelled");
 
-        var robot = new Robot
-        {
-            Next = new int[tiles.Count, 4],
-            Shelter = tiles.Select(t => Map[t.R][t.C] == 'S').ToArray(),
-            Prev = new List<int>[tiles.Count, 4],
-        };
+        var robot = new Robot(
+            Next: new int[tiles.Count, 4],
+            Shelter: [.. tiles.Select(t => Map[t] == 'S')],
+            Prev: new List<int>[tiles.Count, 4]);
         for (var t = 0; t < tiles.Count; t++)
             for (var d = 0; d < 4; d++)
                 robot.Prev[t, d] = [];
         for (var t = 0; t < tiles.Count; t++)
             for (var d = 0; d < 4; d++)
             {
-                var n = (tiles[t].R + Steps[d].DR, tiles[t].C + Steps[d].DC);
-                var to = index.TryGetValue(n, out var j) ? j : t;
+                var (dr, dc) = CharGrid.Steps[d];
+                var to = index.TryGetValue((tiles[t].R + dr, tiles[t].C + dc), out var j) ? j : t;
                 robot.Next[t, d] = to;
                 robot.Prev[to, d].Add(t);
             }
@@ -185,20 +156,23 @@ class Region
     {
         var dist = new int[a.Size * b.Size];
         Array.Fill(dist, -1);
-        var queue = new Queue<int>();
+        var queue = new int[dist.Length];   // every joint state is queued at most once
+        int head = 0, tail = 0;
         for (var i = 0; i < a.Size; i++)
             for (var j = 0; j < b.Size; j++)
-                if (a.Shelter[i] && b.Shelter[j]) { dist[i * b.Size + j] = 0; queue.Enqueue(i * b.Size + j); }
+                if (a.Shelter[i] && b.Shelter[j]) { dist[i * b.Size + j] = 0; queue[tail++] = i * b.Size + j; }
 
-        while (queue.TryDequeue(out var s))
+        while (head < tail)
         {
-            var (i, j) = (s / b.Size, s % b.Size);
+            var s = queue[head++];
+            var (i, j) = Math.DivRem(s, b.Size);
+            var next = dist[s] + 1;
             for (var d = 0; d < 4; d++)
                 foreach (var pi in a.Prev[i, d])
                     foreach (var pj in b.Prev[j, d])
                     {
                         var p = pi * b.Size + pj;
-                        if (dist[p] < 0) { dist[p] = dist[s] + 1; queue.Enqueue(p); }
+                        if (dist[p] < 0) { dist[p] = next; queue[tail++] = p; }
                     }
         }
         return dist;

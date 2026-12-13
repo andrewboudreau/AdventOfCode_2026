@@ -154,11 +154,11 @@ def bfs_scene(img, d, p):
 
 
 CODE = [
-    "var seen = new HashSet<long> { 0 };",
-    "var frontier = new List<long> { 0 };",
+    "HashSet<long> seen = [0];",
+    "List<long> frontier = [0];",
     "for (int round = 0; round < 3; round++)",
     "{",
-    "    var next = new List<long>();",
+    "    List<long> next = [];",
     "    foreach (var value in frontier)",
     "        foreach (var press in buttons)     // Func<long, long>",
     "        {",

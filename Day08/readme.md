@@ -19,7 +19,7 @@ Letters never change once written, so the only job is to grow the string far eno
 ```csharp
 static string Grow(string seed, long minLength, out int steps)
 {
-    var sb = new System.Text.StringBuilder(seed);
+    var sb = new StringBuilder(seed);
     steps = 0;
     while (sb.Length < minLength)
     {

@@ -88,8 +88,11 @@ else if (Solved("X") is { } xPos)
 else
     Console.WriteLine("Part 2: X is not determined by the instructions");
 
-/// <summary>One line of the instructions. Kind is "at", "from" or "between".</summary>
-partial record Rule(string Name, string Kind, string A, string B, long Dx, long Dy)
+/// <summary>How a rule places its location.</summary>
+enum RuleKind { At, From, Between }
+
+/// <summary>One line of the instructions.</summary>
+partial record Rule(string Name, RuleKind Kind, string A, string B, long Dx, long Dy)
 {
     [GeneratedRegex(@"^(\w+) is (?:at (-?\d+),(-?\d+)|([+-]\d+),([+-]\d+) from (\w+)|between (\w+) and (\w+))$")]
     private static partial Regex Pattern();
@@ -99,17 +102,17 @@ partial record Rule(string Name, string Kind, string A, string B, long Dx, long 
         var m = Pattern().Match(line);
         if (!m.Success) throw new FormatException(line);
         var g = m.Groups;
-        return g[2].Success ? new(g[1].Value, "at", "", "", long.Parse(g[2].Value), long.Parse(g[3].Value))
-             : g[4].Success ? new(g[1].Value, "from", g[6].Value, "", long.Parse(g[4].Value), long.Parse(g[5].Value))
-             : new(g[1].Value, "between", g[7].Value, g[8].Value, 0, 0);
+        return g[2].Success ? new(g[1].Value, RuleKind.At, "", "", long.Parse(g[2].Value), long.Parse(g[3].Value))
+             : g[4].Success ? new(g[1].Value, RuleKind.From, g[6].Value, "", long.Parse(g[4].Value), long.Parse(g[5].Value))
+             : new(g[1].Value, RuleKind.Between, g[7].Value, g[8].Value, 0, 0);
     }
 
     /// <summary>The position this rule implies, or null if its inputs aren't known yet.</summary>
     public (long X, long Y)? TryResolve(Dictionary<string, (long X, long Y)> known) => Kind switch
     {
-        "at" => (Dx, Dy),
-        "from" when known.TryGetValue(A, out var a) => (a.X + Dx, a.Y + Dy),
-        "between" when known.TryGetValue(A, out var a) && known.TryGetValue(B, out var b)
+        RuleKind.At => (Dx, Dy),
+        RuleKind.From when known.TryGetValue(A, out var a) => (a.X + Dx, a.Y + Dy),
+        RuleKind.Between when known.TryGetValue(A, out var a) && known.TryGetValue(B, out var b)
             => ((a.X + b.X) % 2 != 0 || (a.Y + b.Y) % 2 != 0)
                 ? throw new InvalidOperationException($"{Name} is not on a whole coordinate")
                 : ((a.X + b.X) / 2, (a.Y + b.Y) / 2),
@@ -120,9 +123,9 @@ partial record Rule(string Name, string Kind, string A, string B, long Dx, long 
     public Equation ToEquation()
     {
         var eq = new Equation { X = Dx, Y = Dy };
-        eq.Add(Name, Kind == "between" ? 2 : 1);
-        if (Kind != "at") eq.Add(A, -1);
-        if (Kind == "between") { eq.Add(B, -1); eq.X = eq.Y = 0; }
+        eq.Add(Name, Kind == RuleKind.Between ? 2 : 1);
+        if (Kind != RuleKind.At) eq.Add(A, -1);
+        if (Kind == RuleKind.Between) { eq.Add(B, -1); eq.X = eq.Y = 0; }
         return eq;
     }
 }

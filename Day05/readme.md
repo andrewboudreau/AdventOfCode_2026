@@ -28,11 +28,11 @@ A breadth-first search over display values. Each button becomes a `Func<long, lo
 ```csharp
 static HashSet<long> Reachable(IReadOnlyList<Func<long, long>> buttons, int presses)
 {
-    var seen = new HashSet<long> { 0 };
-    var frontier = new List<long> { 0 };
+    HashSet<long> seen = [0];
+    List<long> frontier = [0];
     for (int round = 0; round < presses && frontier.Count > 0; round++)
     {
-        var next = new List<long>();
+        List<long> next = [];
         foreach (var value in frontier)
             foreach (var press in buttons)
             {
@@ -50,7 +50,7 @@ The buttons are easy because the display is just the decimal digits of a non-neg
 
 ```csharp
 if (label == "oct")  return v => long.Parse(Convert.ToString(v, 8));
-if (label == "bksp") return v => v < 10 ? 0 : v / 10;
+if (label == "bksp") return v => v / 10;
 if (label[0] == '*') { long a = long.Parse(label[1..]); return v => v * a; }
 if (label[0] == '/') { long a = long.Parse(label[1..]); return v => v / a; }
 if (label.Contains("->")) { var parts = label.Split("->");

@@ -2,11 +2,13 @@
   "profiles": {
     "Sample": {
       "commandName": "Project",
-      "commandLineArgs": "sample.txt"
+      "commandLineArgs": "sample.txt",
+      "workingDirectory": "$(ProjectDir)"
     },
     "Problem": {
       "commandName": "Project",
-      "commandLineArgs": "problem.txt"
+      "commandLineArgs": "problem.txt",
+      "workingDirectory": "$(ProjectDir)"
     }
   }
 }

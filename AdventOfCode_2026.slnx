@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="global.json" />
+  </Folder>
+  <Project Path="Day00/Day00.csproj" />
+  <Project Path="Day01/Day01.csproj" />
+  <Project Path="Day02/Day02.csproj" />
+  <Project Path="Day03/Day03.csproj" />
+  <Project Path="Day04/Day04.csproj" />
+  <Project Path="Day05/Day05.csproj" />
+  <Project Path="Day06/Day06.csproj" />
+  <Project Path="Day07/Day07.csproj" />
+  <Project Path="Day08/Day08.csproj" />
+  <Project Path="Day09/Day09.csproj" />
+  <Project Path="Day10/Day10.csproj" />
+  <Project Path="Day11/Day11.csproj" />
+  <Project Path="Day12/Day12.csproj" />
+</Solution>

@@ -14,10 +14,15 @@
 // with a tiny Dijkstra over the n x n plan, so the whole thing is 9 small searches
 // per room type instead of a search over 10^25 cells.
 
+using System.Runtime.InteropServices;
+
 const int Expansions = 8;   // recursive expansions applied to the starting room
 const char StartRoom = 'T'; // the workshop is a single recursive deployment of T
 
-var rooms = ParseRooms(ReadLines().ToList());
+// Each room is three blank-line-separated records: header line, plan, maze.
+var rooms = ReadRecords().Chunk(3).ToDictionary(
+    room => room[0][0].Split('"')[1][0],
+    room => new Room(Plan: room[1], Maze: room[2]));
 int n = rooms[StartRoom].Plan.Length;
 
 // Level 0: the door-to-door distances inside each mundane maze (plain BFS).
@@ -41,40 +46,17 @@ for (int level = 0; ; level++)
 // Door order used everywhere: 0 = North, 1 = East, 2 = South, 3 = West.
 // Gadget[a, b] = fewest steps from door cell a to door cell b (Inf = no path).
 
-static Dictionary<char, Room> ParseRooms(List<string> lines)
-{
-    // ReadLines skips blank lines, so each room is: header, n plan rows, n maze rows.
-    int n = lines[1].Length;
-    var rooms = new Dictionary<char, Room>();
-    for (int i = 0; i < lines.Count; i += 1 + 2 * n)
-    {
-        char name = lines[i].Split('"')[1][0];
-        rooms[name] = new Room(lines[(i + 1)..(i + 1 + n)].ToArray(), lines[(i + 1 + n)..(i + 1 + 2 * n)].ToArray());
-    }
-    return rooms;
-}
-
 // BFS inside one maze from each of its four middle doors.
 static long[,] MazeDistances(string[] maze)
 {
     int m = maze.Length, h = m / 2;
     (int r, int c)[] doors = [(0, h), (h, m - 1), (m - 1, h), (h, 0)];
+    var grid = new CharGrid(maze);
     var result = new long[4, 4];
     for (int a = 0; a < 4; a++)
     {
         if (maze[doors[a].r][doors[a].c] != '.') throw new InvalidDataException("door not in the middle");
-        var dist = new int[m, m];
-        foreach (var i in Enumerable.Range(0, m * m)) dist[i / m, i % m] = -1;
-        var queue = new Queue<(int r, int c)>([doors[a]]);
-        dist[doors[a].r, doors[a].c] = 0;
-        while (queue.TryDequeue(out var p))
-            foreach (var (dr, dc) in Steps)
-            {
-                int r = p.r + dr, c = p.c + dc;
-                if (r < 0 || c < 0 || r >= m || c >= m || maze[r][c] != '.' || dist[r, c] >= 0) continue;
-                dist[r, c] = dist[p.r, p.c] + 1;
-                queue.Enqueue((r, c));
-            }
+        var dist = grid.Distances(doors[a], ch => ch == '.');   // only '.' is walkable
         for (int b = 0; b < 4; b++)
             result[a, b] = dist[doors[b].r, doors[b].c] < 0 ? Inf : dist[doors[b].r, doors[b].c];
     }
@@ -88,7 +70,7 @@ static long[,,] Dijkstra(string[] plan, Dictionary<char, long[,]> gadgets, IEnum
 {
     int n = plan.Length;
     var dist = new long[n, n, 4];
-    foreach (var i in Enumerable.Range(0, n * n * 4)) dist[i / (4 * n), i / 4 % n, i % 4] = Inf;
+    MemoryMarshal.CreateSpan(ref dist[0, 0, 0], dist.Length).Fill(Inf);
     var pq = new PriorityQueue<(int r, int c, int door), long>();
     foreach (var s in sources) { dist[s.r, s.c, s.door] = 0; pq.Enqueue(s, 0); }
 
@@ -98,7 +80,7 @@ static long[,,] Dijkstra(string[] plan, Dictionary<char, long[,]> gadgets, IEnum
         var g = gadgets[plan[u.r][u.c]];
         for (int b = 0; b < 4; b++)   // walk through this cell to another of its doors
             if (g[u.door, b] < Inf) Relax(u.r, u.c, b, d + g[u.door, b]);
-        var (dr, dc) = Steps[u.door];  // step out through this door into the neighbour
+        var (dr, dc) = CharGrid.Steps[u.door];  // step out through this door into the neighbour
         int nr = u.r + dr, nc = u.c + dc;
         if (nr >= 0 && nc >= 0 && nr < n && nc < n) Relax(nr, nc, (u.door + 2) % 4, d + 1);
     }
@@ -113,13 +95,48 @@ static long[,,] Dijkstra(string[] plan, Dictionary<char, long[,]> gadgets, IEnum
 }
 
 // The cells (and outward-facing doors) along one side of an n x n plan.
-static (int r, int c, int door)[] Border(int n, int side) => side switch
+static (int r, int c, int door)[] Border(int n, int side) =>
+    [.. Enumerable.Range(0, n).Select(i => side switch
+    {
+        0 => (0, i, 0),
+        1 => (i, n - 1, 1),
+        2 => (n - 1, i, 2),
+        _ => (i, 0, 3),
+    })];
+
+// Connected-component id of every (row, col, door) node of a plan: the same graph as Dijkstra,
+// distances ignored. Reachability is symmetric (doors are joined by undirected distances and a
+// step through a door goes both ways), so one flood fill answers "can u reach v" for all pairs.
+static int[,,] Components(string[] plan, Dictionary<char, long[,]> gadgets)
 {
-    0 => [.. Enumerable.Range(0, n).Select(i => (0, i, 0))],
-    1 => [.. Enumerable.Range(0, n).Select(i => (i, n - 1, 1))],
-    2 => [.. Enumerable.Range(0, n).Select(i => (n - 1, i, 2))],
-    _ => [.. Enumerable.Range(0, n).Select(i => (i, 0, 3))],
-};
+    int n = plan.Length, count = 0;
+    var id = new int[n, n, 4];   // 0 = not visited yet
+    var stack = new Stack<(int r, int c, int door)>();
+    for (int r0 = 0; r0 < n; r0++)
+        for (int c0 = 0; c0 < n; c0++)
+            for (int d0 = 0; d0 < 4; d0++)
+            {
+                if (id[r0, c0, d0] != 0) continue;
+                Visit(r0, c0, d0, ++count);
+                while (stack.TryPop(out var u))
+                {
+                    var g = gadgets[plan[u.r][u.c]];
+                    for (int b = 0; b < 4; b++)
+                        if (g[u.door, b] < Inf) Visit(u.r, u.c, b, count);
+                    var (dr, dc) = CharGrid.Steps[u.door];
+                    int nr = u.r + dr, nc = u.c + dc;
+                    if (nr >= 0 && nc >= 0 && nr < n && nc < n) Visit(nr, nc, (u.door + 2) % 4, count);
+                }
+            }
+    return id;
+
+    void Visit(int r, int c, int door, int label)
+    {
+        if (id[r, c, door] != 0) return;
+        id[r, c, door] = label;
+        stack.Push((r, c, door));
+    }
+}
 
 // Build level k+1 gadgets: each room's plan filled with level-k gadgets, measured
 // between the middle doors of its four sides.
@@ -127,24 +144,30 @@ static Dictionary<char, long[,]> LevelUp(Dictionary<char, Room> rooms, Dictionar
 {
     var next = new Dictionary<char, long[,]>();
     var border = Enumerable.Range(0, 4).SelectMany(s => Border(n, s)).ToArray();
+    var middle = Enumerable.Range(0, 4).Select(s => Border(n, s)[n / 2]).ToArray();
     foreach (var (name, room) in rooms)
     {
-        // Sanity check of the key observation: an off-centre border door must not
-        // reach any other border door, otherwise a 4-door summary would be wrong.
-        foreach (var src in border.Where(p => !IsMiddle(p, n)))
+        // Sanity check of the key observation: an off-centre border door must not reach any
+        // other border door, otherwise a 4-door summary would be wrong. One flood fill labels
+        // every node with its component; a component may hold either one border door or only
+        // middle doors.
+        var component = Components(room.Plan, gadgets);
+        var owner = new Dictionary<int, (int r, int c, int door)>();
+        foreach (var p in border)
         {
-            var dist = Dijkstra(room.Plan, gadgets, [src]);
-            if (border.Any(q => q != src && dist[q.r, q.c, q.door] < Inf))
-                throw new InvalidOperationException($"room {name}: off-centre door {src} is not a dead end");
+            if (owner.TryAdd(component[p.r, p.c, p.door], p)) continue;
+            var q = owner[component[p.r, p.c, p.door]];
+            if (!IsMiddle(p, n) || !IsMiddle(q, n))
+                throw new InvalidOperationException($"room {name}: off-centre door {(IsMiddle(p, n) ? q : p)} is not a dead end");
         }
 
         var table = new long[4, 4];
         for (int a = 0; a < 4; a++)
         {
-            var dist = Dijkstra(room.Plan, gadgets, [Border(n, a)[n / 2]]);
+            var dist = Dijkstra(room.Plan, gadgets, [middle[a]]);
             for (int b = 0; b < 4; b++)
             {
-                var (r, c, door) = Border(n, b)[n / 2];
+                var (r, c, door) = middle[b];
                 table[a, b] = dist[r, c, door];
             }
         }
@@ -166,10 +189,9 @@ static long CrossLeftToRight(string[] plan, Dictionary<char, long[,]> gadgets)
 
 static long Pow(long b, int e) => e == 0 ? 1 : b * Pow(b, e - 1);
 
-record Room(string[] Plan, string[] Maze);
+readonly record struct Room(string[] Plan, string[] Maze);
 
 static partial class Program
 {
     const long Inf = long.MaxValue / 4;
-    static readonly (int dr, int dc)[] Steps = [(-1, 0), (0, 1), (1, 0), (0, -1)];
 }

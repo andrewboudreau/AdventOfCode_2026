@@ -293,7 +293,7 @@ CODE = [
     "        if (g[u.door, b] < Inf)",
     "            Relax(u.r, u.c, b, d + g[u.door, b]);",
     "",
-    "    var (dr, dc) = Steps[u.door];  // step into the neighbour",
+    "    var (dr, dc) = CharGrid.Steps[u.door];  // into the neighbour",
     "    Relax(u.r + dr, u.c + dc, (u.door + 2) % 4, d + 1);",
     "}",
 ]

@@ -30,9 +30,9 @@ while (queue.TryDequeue(out var cell))
     var keep = before;
     for (var d = 0; d < 4; d++)
     {
-        var (nr, nc) = (r + Dir.Dr[d], c + Dir.Dc[d]);
-        var n = nr >= 0 && nr < h && nc >= 0 && nc < w ? dom[nr, nc] : 0;
-        var opp = Dir.Opposite(d);
+        var (dr, dc) = CharGrid.Steps[d];
+        var n = grid.InBounds(r + dr, c + dc) ? dom[r + dr, c + dc] : 0;
+        var opp = (d + 2) % 4;
         var mayLink = (n & Shape.WithDir[opp]) != 0;
         var mayNot = n == 0 || (n & ~Shape.WithDir[opp] & Shape.All) != 0;
         if (!mayLink) keep &= ~Shape.WithDir[d];

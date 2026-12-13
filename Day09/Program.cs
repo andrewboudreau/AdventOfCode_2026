@@ -15,16 +15,14 @@
 // that doesn't cover the whole board is impossible) and, when propagation gets
 // stuck, guess a shape for the most constrained tile and backtrack on failure.
 
-using System.Numerics;
-
-var board = ReadLines().ToArray();
-int h = board.Length, w = board[0].Length;
+var grid = new CharGrid(ReadLines());
+int h = grid.Height, w = grid.Width;
 
 // Part 1: local propagation only.
-var part1 = Initial(board);
+var part1 = Initial();
 if (!Propagate(part1, loopRule: false)) throw new InvalidOperationException("Board is contradictory");
-var deduced = Enumerable.Range(0, h * w).Count(i => board[i / w][i % w] == '.' && IsSingle(part1[i / w, i % w]));
-Console.WriteLine($"  {h}x{w} board, {board.Sum(l => l.Count(ch => ch == '.'))} damaged, {deduced} deduced");
+var damaged = grid.Find('.').ToList();
+Console.WriteLine($"  {h}x{w} board, {damaged.Count} damaged, {damaged.Count(p => IsSingle(part1[p.R, p.C]))} deduced");
 Score(part1).ToConsole(x => $"Part 1: {x}");
 
 // Part 2: propagation with the loop rule, plus backtracking search.
@@ -36,18 +34,22 @@ Score(solved).ToConsole(x => $"Part 2: {x}");
 // ---------------------------------------------------------------------------
 
 // Bitmask of the shapes each tile could be (bit i = Shape.Chars[i]); obstructions get 0.
-int[,] Initial(string[] rows)
+int[,] Initial()
 {
     var dom = new int[h, w];
     for (var r = 0; r < h; r++)
         for (var c = 0; c < w; c++)
-            dom[r, c] = rows[r][c] switch { '#' => 0, '.' => Shape.All, var ch => 1 << Shape.Chars.IndexOf(ch) };
+            dom[r, c] = grid[r, c] switch
+            {
+                '#' => 0,
+                '.' => Shape.All,
+                var ch when Shape.Chars.Contains(ch) => 1 << Shape.Chars.IndexOf(ch),
+                var ch => throw new InvalidDataException($"unknown tile '{ch}' at ({r},{c})"),
+            };
     return dom;
 }
 
-static bool IsSingle(int m) => BitOperations.PopCount((uint)m) == 1;
-
-bool InBounds(int r, int c) => r >= 0 && r < h && c >= 0 && c < w;
+static bool IsSingle(int m) => int.PopCount(m) == 1;
 
 // Total print time of every tile whose shape is known.
 long Score(int[,] dom)
@@ -56,7 +58,7 @@ long Score(int[,] dom)
     for (var r = 0; r < h; r++)
         for (var c = 0; c < w; c++)
             if (IsSingle(dom[r, c]))
-                total += Shape.Cost[BitOperations.TrailingZeroCount(dom[r, c])] * (1L + r + 1000L * c);
+                total += Shape.Cost[int.TrailingZeroCount(dom[r, c])] * (1L + r + 1000L * c);
     return total;
 }
 
@@ -78,10 +80,10 @@ bool Propagate(int[,] dom, bool loopRule)
             var keep = before;
             for (var d = 0; d < 4; d++)
             {
-                var (nr, nc) = (r + Dir.Dr[d], c + Dir.Dc[d]);
+                var (dr, dc) = CharGrid.Steps[d];
                 // What can the neighbour do on the side facing us?
-                var n = InBounds(nr, nc) ? dom[nr, nc] : 0;
-                var opp = Dir.Opposite(d);
+                var n = grid.InBounds(r + dr, c + dc) ? dom[r + dr, c + dc] : 0;
+                var opp = (d + 2) % 4;
                 var mayLink = (n & Shape.WithDir[opp]) != 0;                      // some candidate points at us
                 var mayNot = n == 0 || (n & ~Shape.WithDir[opp] & Shape.All) != 0; // some candidate doesn't
                 if (!mayLink) keep &= ~Shape.WithDir[d];   // we must not point at it
@@ -104,8 +106,8 @@ bool Propagate(int[,] dom, bool loopRule)
 void Requeue(Queue<(int, int)> queue, int r, int c)
 {
     queue.Enqueue((r, c));
-    for (var d = 0; d < 4; d++)
-        if (InBounds(r + Dir.Dr[d], c + Dir.Dc[d])) queue.Enqueue((r + Dir.Dr[d], c + Dir.Dc[d]));
+    foreach (var (dr, dc) in CharGrid.Steps)
+        if (grid.InBounds(r + dr, c + dc)) queue.Enqueue((r + dr, c + dc));
 }
 
 // A link is "forced" when every candidate of the tile uses it. Join tiles along forced links into
@@ -121,8 +123,8 @@ List<(int r, int c)>? PruneEarlyLoops(int[,] dom)
             for (var d = 1; d <= 2; d++)   // right and down cover every link once
             {
                 if (dom[r, c] == 0 || !Forced(dom[r, c], d)) continue;
-                var (nr, nc) = (r + Dir.Dr[d], c + Dir.Dc[d]);
-                if (!dsu.Union(r * w + c, nr * w + nc) && dsu.Size(r * w + c) != traces) return null;
+                var (dr, dc) = CharGrid.Steps[d];
+                if (!dsu.Union(r * w + c, (r + dr) * w + c + dc) && dsu.Size(r * w + c) != traces) return null;
             }
 
     var changed = new List<(int, int)>();
@@ -143,7 +145,9 @@ List<(int r, int c)>? PruneEarlyLoops(int[,] dom)
                 for (var d = 0; d < 4; d++)
                 {
                     if ((Shape.Links[s] >> d & 1) == 0 || Forced(m, d)) continue;
-                    var other = dsu.Find((r + Dir.Dr[d]) * w + c + Dir.Dc[d]);
+                    // in bounds: local propagation has already removed every candidate that points off the board or at a '#'
+                    var (dr, dc) = CharGrid.Steps[d];
+                    var other = dsu.Find((r + dr) * w + c + dc);
                     if (roots[..count].Contains(other)) closes = true;
                     else { roots[count++] = other; size += dsu.Size(other); }
                 }
@@ -166,7 +170,7 @@ int[,]? Solve(int[,] dom)
     int best = -1, bestCount = 7;
     for (var i = 0; i < h * w; i++)
     {
-        var n = BitOperations.PopCount((uint)dom[i / w, i % w]);
+        var n = int.PopCount(dom[i / w, i % w]);
         if (n > 1 && n < bestCount) (best, bestCount) = (i, n);
     }
     if (best < 0) return dom;   // every tile decided, and the loop rule guarantees a single loop
@@ -182,19 +186,11 @@ int[,]? Solve(int[,] dom)
     return null;
 }
 
-// Directions: 0 = up, 1 = right, 2 = down, 3 = left.
-static class Dir
-{
-    public static readonly int[] Dr = [-1, 0, 1, 0];
-    public static readonly int[] Dc = [0, 1, 0, -1];
-    public static int Opposite(int d) => (d + 2) % 4;
-}
-
 static class Shape
 {
     public const string Chars = "|-F7LJ";
     public static readonly long[] Cost = [2, 3, 5, 7, 11, 13];
-    // Which directions each shape connects to (bit d = Dir d).
+    // Which directions each shape connects to (bit d = CharGrid.Steps[d]: 0 = up, 1 = right, 2 = down, 3 = left).
     public static readonly int[] Links = [0b0101, 0b1010, 0b0110, 0b1100, 0b0011, 0b1001];
     public const int All = 0b111111;
     // WithDir[d] = bitmask of the shapes that connect in direction d.

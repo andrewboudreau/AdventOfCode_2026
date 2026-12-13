@@ -11,29 +11,30 @@
 // the lines together and solve that single ~20,000-character barcode. The same
 // brute force works because most candidate lengths fail within a few cells.
 
-var barcodes = ReadLines().ToList();
+string[] barcodes = [.. ReadLines().Select(b => b.Trim())];
 
 long part1 = barcodes.Sum(b => (long)MinInstructions(b));
 
 part1.ToConsole(x => $"Part 1: {x}");
 
-var giant = string.Concat(barcodes.Select(b => b.Trim()));
+var giant = string.Concat(barcodes);
 MinInstructions(giant).ToConsole(x => $"Part 2: {x}");
 
 // Smallest period p (1..n) that is consistent with every known colour.
 static int MinInstructions(string barcode)
 {
+    var slots = new char[barcode.Length];   // one scratch buffer shared by every candidate period
     for (int p = 1; p < barcode.Length; p++)
-        if (Fits(barcode, p))
+        if (Fits(barcode, slots.AsSpan(0, p)))
             return p;
     return Math.Max(1, barcode.Length);
 }
 
-// Does a repeating pattern of length p reproduce every known colour?
+// Does a repeating pattern of length slot.Length reproduce every known colour?
 // slot[r] remembers the first known colour seen at a position with i % p == r.
-static bool Fits(string barcode, int p)
+static bool Fits(string barcode, Span<char> slot)
 {
-    Span<char> slot = p <= 256 ? stackalloc char[p] : new char[p];
+    int p = slot.Length;
     slot.Fill('?');
     for (int i = 0; i < barcode.Length; i++)
     {

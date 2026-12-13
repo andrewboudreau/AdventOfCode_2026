@@ -17,7 +17,7 @@ It turns out the program really maps a location to an item. Count every integer 
 Parse each line into a small record, then fold the program over the starting value:
 
 ```csharp
-record Instruction(Op Op, long X, Cond Cond, long Y)
+readonly record struct Instruction(Op Op, long X, Cond Cond, long Y)
 {
     public bool Applies(long acc) => Cond switch
     {

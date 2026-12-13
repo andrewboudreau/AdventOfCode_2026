@@ -251,7 +251,7 @@ def example_scene(img, d, p):
 
 
 CODE = [
-    "foreach (var region in ReadRecords(lines => new Region(lines)))",
+    "foreach (var region in ReadRecords().Select(r => new Region(r)))",
     "    part1 *= region.MinTotalMoves();",
     "",
     "// MinTotalMoves:",

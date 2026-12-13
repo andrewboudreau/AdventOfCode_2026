@@ -22,7 +22,7 @@ Two building blocks:
 ```csharp
 var cost = Robots.Select(robot =>
 {
-    var dist = Distances(robot);   // BFS
+    var dist = Map.Distances(robot, ch => ch != '#');   // BFS, -1 = unreachable
     return Shelters.Select(s => dist[s.R, s.C] < 0 ? Inf : dist[s.R, s.C]).ToArray();
 }).ToArray();
 

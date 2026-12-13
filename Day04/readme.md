@@ -21,15 +21,16 @@ Barcodes are at most 8 characters long, so trying every `p` from 1 upward is ins
 ```csharp
 static int MinInstructions(string barcode)
 {
+    var slots = new char[barcode.Length];   // one scratch buffer shared by every candidate period
     for (int p = 1; p < barcode.Length; p++)
-        if (Fits(barcode, p))
+        if (Fits(barcode, slots.AsSpan(0, p)))
             return p;
     return Math.Max(1, barcode.Length);
 }
 
-static bool Fits(string barcode, int p)
+static bool Fits(string barcode, Span<char> slot)
 {
-    Span<char> slot = p <= 256 ? stackalloc char[p] : new char[p];
+    int p = slot.Length;
     slot.Fill('?');
     for (int i = 0; i < barcode.Length; i++)
     {
@@ -50,7 +51,7 @@ Note that `p` does not have to divide the barcode length: the printer just cuts 
 Same function, bigger string:
 
 ```csharp
-var giant = string.Concat(barcodes.Select(b => b.Trim()));
+var giant = string.Concat(barcodes);   // the lines were trimmed when they were read
 MinInstructions(giant).ToConsole(x => $"Part 2: {x}");
 ```
 

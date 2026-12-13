@@ -8,8 +8,8 @@
 // Letters are never changed once written, so the only thing that matters is
 // growing the string far enough.
 
-var lines = ReadLines().ToList();
-string Value(string label) => lines.First(l => l.StartsWith(label)).Split(':')[1].Trim();
+var lines = ReadLines();
+string Value(string label) => lines.First(l => l.StartsWith(label, StringComparison.Ordinal)).Split(':')[1].Trim();
 
 var seed = Value("Seed");
 var start = long.Parse(Value("Password start"));     // 1-based position
@@ -31,6 +31,8 @@ string.Concat(Enumerable.Range(0, length).Select(k => LetterAt(seed, start + Shi
 // Letter at 0-based index p of the (infinitely) grown string.
 static char LetterAt(string seed, long p)
 {
+    // step n copies from index 2n-2, which must already exist: true from step 2 on only if the seed has 2+ letters
+    if (seed.Length < 2) throw new InvalidDataException("the seed needs at least two letters");
     while (p >= seed.Length)
     {
         // After n steps the string holds seed.Length + n(n+1)/2 letters, so step n writes
@@ -49,7 +51,7 @@ static char LetterAt(string seed, long p)
 // Extends the seed step by step until it holds at least minLength letters.
 static string Grow(string seed, long minLength, out int steps)
 {
-    var sb = new System.Text.StringBuilder(seed);
+    var sb = new StringBuilder(seed);
     steps = 0;
     while (sb.Length < minLength)
     {

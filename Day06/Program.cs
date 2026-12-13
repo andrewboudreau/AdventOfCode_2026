@@ -13,12 +13,14 @@
 //     distB = r + (N-1-c)
 // which solves to r = (distA + distB - (N-1)) / 2, c = (distA - distB + (N-1)) / 2.
 
+using System.Runtime.InteropServices;
+
 // --- parse: "5-7,6,2" -> light 5 is wired to 7, 6 and 2 (undirected)
-var wires = new Dictionary<int, HashSet<int>>();
+Dictionary<int, HashSet<int>> wires = [];
 void Connect(int a, int b)
 {
-    (wires.TryGetValue(a, out var sa) ? sa : wires[a] = []).Add(b);
-    (wires.TryGetValue(b, out var sb) ? sb : wires[b] = []).Add(a);
+    (CollectionsMarshal.GetValueRefOrAddDefault(wires, a, out _) ??= []).Add(b);
+    (CollectionsMarshal.GetValueRefOrAddDefault(wires, b, out _) ??= []).Add(a);
 }
 
 foreach (var line in ReadLines())

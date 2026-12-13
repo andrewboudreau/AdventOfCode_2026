@@ -1,0 +1,152 @@
+{
+ "Day01/sample.txt": [
+  "Part 1: 186276",
+  "Part 2: 193050"
+ ],
+ "Day01/problem.txt": [
+  "Part 1: 122120325",
+  "Part 2: 134809948"
+ ],
+ "Day02/sample.txt": [
+  "Part 1: 16",
+  "Part 2: 25"
+ ],
+ "Day02/sample2.txt": [
+  "Part 1: 11",
+  "Part 2: 31"
+ ],
+ "Day02/sample3.txt": [
+  "Part 1: 30",
+  "Part 2: 31"
+ ],
+ "Day02/sample4.txt": [
+  "Part 1: 35",
+  "Part 2: 35"
+ ],
+ "Day02/sample5.txt": [
+  "Part 1: 16",
+  "Part 2: 32"
+ ],
+ "Day02/sample6.txt": [
+  "Part 1: 21",
+  "Part 2: 33"
+ ],
+ "Day02/sample7.txt": [
+  "Part 1: 37",
+  "Part 2: 55"
+ ],
+ "Day02/sample8.txt": [
+  "Part 1: 23",
+  "Part 2: 103"
+ ],
+ "Day02/problem.txt": [
+  "Part 1: 3798",
+  "Part 2: 6313"
+ ],
+ "Day03/sample.txt": [
+  "Part 1: 5",
+  "Part 2: 6"
+ ],
+ "Day03/sample2.txt": [
+  "Part 1: 2",
+  "Part 2: 4"
+ ],
+ "Day03/sample3.txt": [
+  "Part 1: 30",
+  "Part 2: 50"
+ ],
+ "Day03/sample4.txt": [
+  "Part 1: 0",
+  "Part 2: 6"
+ ],
+ "Day03/sample5.txt": [
+  "Part 1: 91",
+  "Part 2: 196"
+ ],
+ "Day03/problem.txt": [
+  "Part 1: 288",
+  "Part 2: 1164"
+ ],
+ "Day04/sample.txt": [
+  "Part 1: 16",
+  "Part 2: 29"
+ ],
+ "Day04/sample2.txt": [
+  "Part 1: 31",
+  "Part 2: 16"
+ ],
+ "Day04/problem.txt": [
+  "Part 1: 8124",
+  "Part 2: 1574"
+ ],
+ "Day05/sample.txt": [
+  "Part 1: 4268",
+  "Part 2: 35332647"
+ ],
+ "Day05/problem.txt": [
+  "Part 1: 14373",
+  "Part 2: 41386628"
+ ],
+ "Day06/sample.txt": [
+  "Part 1: 6",
+  "Part 2: 12,22"
+ ],
+ "Day06/problem.txt": [
+  "Part 1: 1024",
+  "Part 2: 34,52"
+ ],
+ "Day07/sample.txt": [
+  "Part 1: 10185,13797",
+  "Part 2: (this input has no X)"
+ ],
+ "Day07/problem.txt": [
+  "Part 1: 10353,11370",
+  "Part 2: 12465,15292"
+ ],
+ "Day08/sample.txt": [
+  "Part 1: dceacbed",
+  "Part 2: edebcaac"
+ ],
+ "Day08/problem.txt": [
+  "Part 1: dqgcpfcbfqgcbvdq",
+  "Part 2: pfvdqgbcpfvdqqfb"
+ ],
+ "Day09/sample.txt": [
+  "Part 1: 290521",
+  "Part 2: 662985"
+ ],
+ "Day09/sample2.txt": [
+  "Part 1: 50104",
+  "Part 2: 50104"
+ ],
+ "Day09/sample3.txt": [
+  "Part 1: 1853455",
+  "Part 2: 2663193"
+ ],
+ "Day09/problem.txt": [
+  "Part 1: 8072985006",
+  "Part 2: 8701547557"
+ ],
+ "Day10/sample.txt": [
+  "Part 1: 48384",
+  "Part 2: 11424"
+ ],
+ "Day10/problem.txt": [
+  "Part 1: 40609382400",
+  "Part 2: 705219840"
+ ],
+ "Day11/sample.txt": [
+  "Part 1: 3545",
+  "Part 2: 40"
+ ],
+ "Day11/problem.txt": [
+  "Part 1: 6239292",
+  "Part 2: 188454573667360"
+ ],
+ "Day12/sample.txt": [
+  "Part 1: 19472200"
+ ],
+ "Day12/problem.txt": [
+  "Part 1: 880280834374996"
+ ]
+}

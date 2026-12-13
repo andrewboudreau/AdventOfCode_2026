@@ -28,11 +28,11 @@ Reachable(buttons, presses: int.MaxValue, limit: 9999).Sum().ToConsole(x => $"Pa
 // is never new), so it is simply skipped.
 static HashSet<long> Reachable(IReadOnlyList<Func<long, long>> buttons, int presses, long limit = long.MaxValue)
 {
-    var seen = new HashSet<long> { 0 };
-    var frontier = new List<long> { 0 };
+    HashSet<long> seen = [0];
+    List<long> frontier = [0];
     for (int round = 0; round < presses && frontier.Count > 0; round++)
     {
-        var next = new List<long>();
+        List<long> next = [];
         foreach (var value in frontier)
             foreach (var press in buttons)
             {
@@ -53,15 +53,17 @@ static class Button
     public static Func<long, long> Parse(string label)
     {
         if (label == "oct")  return v => long.Parse(Convert.ToString(v, 8));
-        if (label == "bksp") return v => v < 10 ? 0 : v / 10;
+        if (label == "bksp") return v => v / 10;
         if (label[0] == '*') { long a = long.Parse(label[1..]); return v => v * a; }
         if (label[0] == '/') { long a = long.Parse(label[1..]); return v => v / a; }
         if (label.Contains("->"))
         {
             var parts = label.Split("->");
-            return v => long.Parse(v.ToString().Replace(parts[0], parts[1]));
+            // replacing the only digit by nothing leaves an empty display, which reads as 0
+            return v => v.ToString().Replace(parts[0], parts[1]) is { Length: > 0 } text ? long.Parse(text) : 0;
         }
         // [A]: append A; a display of 0 is replaced (parsing "0A" drops the leading 0).
+        if (!label.All(char.IsAsciiDigit)) throw new InvalidDataException($"unknown button [{label}]");
         return v => long.Parse(v.ToString() + label);
     }
 }

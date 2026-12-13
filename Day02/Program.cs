@@ -17,7 +17,7 @@ const int N = 6;
 var program = string.Concat(ReadLines().Select(l => l.Trim()));
 
 // Forward distance from colour index `at` to the next waypoint of colour `target`.
-int Hop(int at, int target) => (target - at + N) % N is var d && d == 0 ? N : d;
+int Hop(int at, int target) => (target - at + N - 1) % N + 1;
 
 long Travel(string instructions)
 {
@@ -41,7 +41,7 @@ string Rearrange(string instructions)
     var left = new int[N];
     foreach (var c in instructions) left[Colors.IndexOf(c)]++;
 
-    var order = new System.Text.StringBuilder(instructions.Length);
+    var order = new StringBuilder(instructions.Length);
     var at = Colors.IndexOf('r');
     for (var i = 0; i < instructions.Length; i++)
     {
