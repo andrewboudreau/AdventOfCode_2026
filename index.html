@@ -3,122 +3,173 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Advent of Code 2026 - Visualizations</title>
-<style>
-  * { box-sizing: border-box; }
-  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #0f0f23; color: #ccc; margin: 0; padding: 40px 20px; min-height: 100vh; }
-  .container { max-width: 1100px; margin: 0 auto; }
-  h1 { text-align: center; color: #00cc00; font-size: 2.5em; margin-bottom: 10px; text-shadow: 0 0 12px rgba(0,204,0,0.5); }
-  .subtitle { text-align: center; color: #888; margin-bottom: 40px; }
-  a { color: #66aaff; text-decoration: none; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
-  .card { background: rgba(255,255,255,0.04); border: 1px solid #333366; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; transition: transform 0.2s, box-shadow 0.2s; }
-  .card:hover { transform: translateY(-4px); box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
-  .card h2 { color: #ffff66; margin: 10px 0; font-size: 1.3em; font-weight: 600; }
-  .card video { width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #000; margin: 0 0 14px; border: 1px solid #333366; }
-  .card p { color: #aaa; margin: 0 0 18px; line-height: 1.5; flex: 1; }
-  .tag { background: rgba(0,204,0,0.15); color: #00cc00; padding: 3px 10px; border-radius: 20px; font-size: 0.8em; }
-  .top { display: flex; justify-content: space-between; align-items: center; }
-  .stars { color: #ffff66; font-size: 0.85em; }
-  .buttons { display: flex; gap: 10px; flex-wrap: wrap; }
-  .buttons a { background: #1c6b1c; color: #fff; padding: 9px 16px; border-radius: 6px; font-weight: 500; }
-  .buttons a:hover { background: #00cc00; color: #0f0f23; }
-  .buttons a.alt { background: #2a2a55; }
-  .buttons a.alt:hover { background: #ffff66; color: #0f0f23; }
-  footer { text-align: center; margin-top: 50px; color: #666; font-size: 0.9em; }
-</style>
+<title>Advent of Code 2026 · Puzzle visualizations</title>
+<link rel="stylesheet" href="assets/gallery.css">
+<script defer src="assets/gallery.js"></script>
 </head>
 <body>
-  <div class="container">
-    <h1>Advent of Code 2026</h1>
-    <p class="subtitle">Every puzzle solved in C#, with an interactive visualization and a short narrated video | <a href="https://github.com/andrewboudreau/AdventOfCode_2026">Source on GitHub</a></p>
-    <div class="cards">
-      <div class="card">
-        <div class="top"><span class="tag">Day 1</span><span class="stars">Parts 1 & 2</span></div>
-        <h2>Dusty Shed</h2>
-        <video controls preload="none" poster="Day01/video/poster.jpg" src="Day01/video/Day01.mp4"></video>
-        <p>The Elves have a list of container ID numbers, one per line. Find the three IDs that appear most often, and multiply them together.</p>
-        <div class="buttons"><a href="Day01/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day01">Solution &amp; notes</a></div>
-      </div>
-      <div class="card">
-        <div class="top"><span class="tag">Day 2</span><span class="stars">Parts 1 & 2</span></div>
-        <h2>Fulminating Farmland</h2>
-        <video controls preload="none" poster="Day02/video/poster.jpg" src="Day02/video/Day02.mp4"></video>
-        <p>A farm robot walks along an endless line of waypoints whose colours cycle red, orange, yellow, green, blue, violet (roygbv). It starts on a red one.</p>
-        <div class="buttons"><a href="Day02/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day02">Solution &amp; notes</a></div>
-      </div>
-      <div class="card">
-        <div class="top"><span class="tag">Day 3</span><span class="stars">Parts 1 & 2</span></div>
-        <h2>Foggy Forest</h2>
-        <video controls preload="none" poster="Day03/video/poster.jpg" src="Day03/video/Day03.mp4"></video>
-        <p>The input is a map of a forest: # is a tree and . is open ground. Planted forests give themselves away with trees that sit on the corners of perfect squares.</p>
-        <div class="buttons"><a href="Day03/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day03">Solution &amp; notes</a></div>
-      </div>
-      <div class="card">
-        <div class="top"><span class="tag">Day 4</span><span class="stars">Parts 1 & 2</span></div>
-        <h2>Perilous Pier</h2>
-        <video controls preload="none" poster="Day04/video/poster.jpg" src="Day04/video/Day04.mp4"></video>
-        <p>Each input line is a damaged barcode: a string of colour letters (r o y g b v) where unreadable colours are ?.</p>
-        <div class="buttons"><a href="Day04/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day04">Solution &amp; notes</a></div>
-      </div>
-      <div class="card">
-        <div class="top"><span class="tag">Day 5</span><span class="stars">Parts 1 & 2</span></div>
-        <h2>Rhythmic Factory</h2>
-        <video controls preload="none" poster="Day05/video/poster.jpg" src="Day05/video/Day05.mp4"></video>
-        <p>A strange microwave shows a number, starting at 0, and has a handful of unusual buttons (the input is the list of buttons):</p>
-        <div class="buttons"><a href="Day05/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day05">Solution &amp; notes</a></div>
-      </div>
-      <div class="card">
-        <div class="top"><span class="tag">Day 6</span><span class="stars">Parts 1 & 2</span></div>
-        <h2>Obscured Airfield</h2>
-        <video controls preload="none" poster="Day06/video/poster.jpg" src="Day06/video/Day06.mp4"></video>
-        <p>A new airfield lighting system is a square grid of lights, each wired to its up/down/left/right neighbours.</p>
-        <div class="buttons"><a href="Day06/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day06">Solution &amp; notes</a></div>
-      </div>
-      <div class="card">
-        <div class="top"><span class="tag">Day 7</span><span class="stars">Parts 1 & 2</span></div>
-        <h2>Lava Flows</h2>
-        <video controls preload="none" poster="Day07/video/poster.jpg" src="Day07/video/Day07.mp4"></video>
-        <p>An emergency shovel is hidden somewhere, and the directions to it are a long list of named 2D locations.</p>
-        <div class="buttons"><a href="Day07/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day07">Solution &amp; notes</a></div>
-      </div>
-      <div class="card">
-        <div class="top"><span class="tag">Day 8</span><span class="stars">Parts 1 & 2</span></div>
-        <h2>Word Pass</h2>
-        <video controls preload="none" poster="Day08/video/poster.jpg" src="Day08/video/Day08.mp4"></video>
-        <p>The input is a short seed string plus two numbers: where a password starts (1-based) and how long it is.</p>
-        <div class="buttons"><a href="Day08/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day08">Solution &amp; notes</a></div>
-      </div>
-      <div class="card">
-        <div class="top"><span class="tag">Day 9</span><span class="stars">Parts 1 & 2</span></div>
-        <h2>Peaceful Parlor</h2>
-        <video controls preload="none" poster="Day09/video/poster.jpg" src="Day09/video/Day09.mp4"></video>
-        <p>The input is a grid sketch of a damaged circuit board.</p>
-        <div class="buttons"><a href="Day09/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day09">Solution &amp; notes</a></div>
-      </div>
-      <div class="card">
-        <div class="top"><span class="tag">Day 10</span><span class="stars">Parts 1 & 2</span></div>
-        <h2>Icy Expanse</h2>
-        <video controls preload="none" poster="Day10/video/poster.jpg" src="Day10/video/Day10.mp4"></video>
-        <p>The input is a set of small grid mazes (&quot;regions&quot;) separated by blank lines. Each region has walls, open floor, some robots and some shelters.</p>
-        <div class="buttons"><a href="Day10/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day10">Solution &amp; notes</a></div>
-      </div>
-      <div class="card">
-        <div class="top"><span class="tag">Day 11</span><span class="stars">Parts 1 & 2</span></div>
-        <h2>Sprawling Warehouse</h2>
-        <video controls preload="none" poster="Day11/video/poster.jpg" src="Day11/video/Day11.mp4"></video>
-        <p>The input is a program for a tiny machine with a single register, the accumulator.</p>
-        <div class="buttons"><a href="Day11/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day11">Solution &amp; notes</a></div>
-      </div>
-      <div class="card">
-        <div class="top"><span class="tag">Day 12</span><span class="stars">Parts 1 & 2</span></div>
-        <h2>Unfathomable Workshop</h2>
-        <video controls preload="none" poster="Day12/video/poster.jpg" src="Day12/video/Day12.mp4"></video>
-        <p>The workshop is described by a list of room types.</p>
-        <div class="buttons"><a href="Day12/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day12">Solution &amp; notes</a></div>
-      </div>
+<header>
+  <div class="wrap">
+    <h1>Advent of Code <span>2026</span></h1>
+    <p>Interactive visualizations and narrated walkthroughs<br class="wide"> for every puzzle, solved in C#.</p>
+    <div class="meta">
+      <span><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg> 24 / 24 stars</span>
+      <a href="https://github.com/andrewboudreau/AdventOfCode_2026"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.24.75-.53v-2.06c-3.06.66-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.68.08-.67.08-.67 1.1.08 1.68 1.14 1.68 1.14.99 1.68 2.58 1.2 3.21.92.1-.71.38-1.2.7-1.47-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .92-.3 3.03 1.13a10.5 10.5 0 0 1 5.5 0c2.1-1.43 3.02-1.13 3.02-1.13.6 1.51.23 2.63.12 2.91.7.77 1.13 1.75 1.13 2.95 0 4.23-2.58 5.16-5.03 5.43.4.34.75 1.01.75 2.04v3.02c0 .29.2.64.76.53A11 11 0 0 0 12 1Z"/></svg> View on GitHub <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
     </div>
-    <footer><p>Solutions in C# | <a href="https://adventofcode.com/2026">Advent of Code 2026</a></p></footer>
   </div>
+</header>
+<main class="wrap">
+  <div class="toolbar">
+    <h2>All puzzles</h2>
+    <label class="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5"/></svg><input type="search" aria-label="Search puzzles by day or title" placeholder="Search puzzles…" autocomplete="off"></label>
+    <div class="views" role="group" aria-label="Puzzle layout">
+      <button aria-label="Grid view" title="Grid view" aria-pressed="true" data-view="grid"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z"/></svg></button>
+      <button aria-label="List view" title="List view" aria-pressed="false" data-view="list"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"/></svg></button>
+    </div>
+  </div>
+  <div class="cards">
+    <article id="Day01" aria-labelledby="title-1">
+      <a class="cover" href="Day01/visualize.html" tabindex="-1" aria-label="Day 01 · Dusty Shed" style="--col:0;--row:0"><span>Day 01</span></a>
+      <div class="summary">
+        <div class="heading">
+          <h3 id="title-1"><a href="Day01/visualize.html">Dusty Shed</a></h3>
+          <span class="stars" role="img" aria-label="2 stars" title="2 of 2 parts solved"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg></span>
+        </div>
+        <p>Count container IDs and find the three most and least common values.</p>
+      </div>
+      <div class="actions"><a class="primary" href="Day01/visualize.html" aria-label="Visualize Dusty Shed"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m5 7V4m6 16V9m5 11V6"/></svg> Visualize</a><a class="video" href="Day01/video/Day01.mp4" aria-label="Video for Dusty Shed"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a><a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day01" title="Solution and notes on GitHub" aria-label="Code and notes for Dusty Shed"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a></div>
+    </article>
+    <article id="Day02" aria-labelledby="title-2">
+      <a class="cover" href="Day02/visualize.html" tabindex="-1" aria-label="Day 02 · Fulminating Farmland" style="--col:1;--row:0"><span>Day 02</span></a>
+      <div class="summary">
+        <div class="heading">
+          <h3 id="title-2"><a href="Day02/visualize.html">Fulminating Farmland</a></h3>
+          <span class="stars" role="img" aria-label="2 stars" title="2 of 2 parts solved"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg></span>
+        </div>
+        <p>Compare a farm robot’s route before and after it picks the longest hop each turn.</p>
+      </div>
+      <div class="actions"><a class="primary" href="Day02/visualize.html" aria-label="Visualize Fulminating Farmland"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m5 7V4m6 16V9m5 11V6"/></svg> Visualize</a><a class="video" href="Day02/video/Day02.mp4" aria-label="Video for Fulminating Farmland"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a><a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day02" title="Solution and notes on GitHub" aria-label="Code and notes for Fulminating Farmland"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a></div>
+    </article>
+    <article id="Day03" aria-labelledby="title-3">
+      <a class="cover" href="Day03/visualize.html" tabindex="-1" aria-label="Day 03 · Foggy Forest" style="--col:2;--row:0"><span>Day 03</span></a>
+      <div class="summary">
+        <div class="heading">
+          <h3 id="title-3"><a href="Day03/visualize.html">Foggy Forest</a></h3>
+          <span class="stars" role="img" aria-label="2 stars" title="2 of 2 parts solved"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg></span>
+        </div>
+        <p>Find groups of four trees that form perfect squares, even at an angle.</p>
+      </div>
+      <div class="actions"><a class="primary" href="Day03/visualize.html" aria-label="Visualize Foggy Forest"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m5 7V4m6 16V9m5 11V6"/></svg> Visualize</a><a class="video" href="Day03/video/Day03.mp4" aria-label="Video for Foggy Forest"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a><a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day03" title="Solution and notes on GitHub" aria-label="Code and notes for Foggy Forest"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a></div>
+    </article>
+    <article id="Day04" aria-labelledby="title-4">
+      <a class="cover" href="Day04/visualize.html" tabindex="-1" aria-label="Day 04 · Perilous Pier" style="--col:0;--row:1"><span>Day 04</span></a>
+      <div class="summary">
+        <div class="heading">
+          <h3 id="title-4"><a href="Day04/visualize.html">Perilous Pier</a></h3>
+          <span class="stars" role="img" aria-label="2 stars" title="2 of 2 parts solved"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg></span>
+        </div>
+        <p>Recover the shortest repeating patterns hidden in damaged barcodes.</p>
+      </div>
+      <div class="actions"><a class="primary" href="Day04/visualize.html" aria-label="Visualize Perilous Pier"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m5 7V4m6 16V9m5 11V6"/></svg> Visualize</a><a class="video" href="Day04/video/Day04.mp4" aria-label="Video for Perilous Pier"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a><a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day04" title="Solution and notes on GitHub" aria-label="Code and notes for Perilous Pier"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a></div>
+    </article>
+    <article id="Day05" aria-labelledby="title-5">
+      <a class="cover" href="Day05/visualize.html" tabindex="-1" aria-label="Day 05 · Rhythmic Factory" style="--col:1;--row:1"><span>Day 05</span></a>
+      <div class="summary">
+        <div class="heading">
+          <h3 id="title-5"><a href="Day05/visualize.html">Rhythmic Factory</a></h3>
+          <span class="stars" role="img" aria-label="2 stars" title="2 of 2 parts solved"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg></span>
+        </div>
+        <p>Explore every number a microwave can display with a few unusual buttons.</p>
+      </div>
+      <div class="actions"><a class="primary" href="Day05/visualize.html" aria-label="Visualize Rhythmic Factory"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m5 7V4m6 16V9m5 11V6"/></svg> Visualize</a><a class="video" href="Day05/video/Day05.mp4" aria-label="Video for Rhythmic Factory"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a><a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day05" title="Solution and notes on GitHub" aria-label="Code and notes for Rhythmic Factory"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a></div>
+    </article>
+    <article id="Day06" aria-labelledby="title-6">
+      <a class="cover" href="Day06/visualize.html" tabindex="-1" aria-label="Day 06 · Obscured Airfield" style="--col:2;--row:1"><span>Day 06</span></a>
+      <div class="summary">
+        <div class="heading">
+          <h3 id="title-6"><a href="Day06/visualize.html">Obscured Airfield</a></h3>
+          <span class="stars" role="img" aria-label="2 stars" title="2 of 2 parts solved"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg></span>
+        </div>
+        <p>Untangle the wiring of an airfield to put each light back in its place.</p>
+      </div>
+      <div class="actions"><a class="primary" href="Day06/visualize.html" aria-label="Visualize Obscured Airfield"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m5 7V4m6 16V9m5 11V6"/></svg> Visualize</a><a class="video" href="Day06/video/Day06.mp4" aria-label="Video for Obscured Airfield"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a><a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day06" title="Solution and notes on GitHub" aria-label="Code and notes for Obscured Airfield"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a></div>
+    </article>
+    <article id="Day07" aria-labelledby="title-7">
+      <a class="cover" href="Day07/visualize.html" tabindex="-1" aria-label="Day 07 · Lava Flows" style="--col:0;--row:2"><span>Day 07</span></a>
+      <div class="summary">
+        <div class="heading">
+          <h3 id="title-7"><a href="Day07/visualize.html">Lava Flows</a></h3>
+          <span class="stars" role="img" aria-label="2 stars" title="2 of 2 parts solved"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg></span>
+        </div>
+        <p>Follow a chain of coordinates to locate a missing shovel and solve for X.</p>
+      </div>
+      <div class="actions"><a class="primary" href="Day07/visualize.html" aria-label="Visualize Lava Flows"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m5 7V4m6 16V9m5 11V6"/></svg> Visualize</a><a class="video" href="Day07/video/Day07.mp4" aria-label="Video for Lava Flows"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a><a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day07" title="Solution and notes on GitHub" aria-label="Code and notes for Lava Flows"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a></div>
+    </article>
+    <article id="Day08" aria-labelledby="title-8">
+      <a class="cover" href="Day08/visualize.html" tabindex="-1" aria-label="Day 08 · Word Pass" style="--col:1;--row:2"><span>Day 08</span></a>
+      <div class="summary">
+        <div class="heading">
+          <h3 id="title-8"><a href="Day08/visualize.html">Word Pass</a></h3>
+          <span class="stars" role="img" aria-label="2 stars" title="2 of 2 parts solved"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg></span>
+        </div>
+        <p>Trace letters back to their source to read a password in a huge string.</p>
+      </div>
+      <div class="actions"><a class="primary" href="Day08/visualize.html" aria-label="Visualize Word Pass"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m5 7V4m6 16V9m5 11V6"/></svg> Visualize</a><a class="video" href="Day08/video/Day08.mp4" aria-label="Video for Word Pass"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a><a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day08" title="Solution and notes on GitHub" aria-label="Code and notes for Word Pass"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a></div>
+    </article>
+    <article id="Day09" aria-labelledby="title-9">
+      <a class="cover" href="Day09/visualize.html" tabindex="-1" aria-label="Day 09 · Peaceful Parlor" style="--col:2;--row:2"><span>Day 09</span></a>
+      <div class="summary">
+        <div class="heading">
+          <h3 id="title-9"><a href="Day09/visualize.html">Peaceful Parlor</a></h3>
+          <span class="stars" role="img" aria-label="2 stars" title="2 of 2 parts solved"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg></span>
+        </div>
+        <p>Repair a circuit board by joining broken traces into a single loop.</p>
+      </div>
+      <div class="actions"><a class="primary" href="Day09/visualize.html" aria-label="Visualize Peaceful Parlor"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m5 7V4m6 16V9m5 11V6"/></svg> Visualize</a><a class="video" href="Day09/video/Day09.mp4" aria-label="Video for Peaceful Parlor"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a><a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day09" title="Solution and notes on GitHub" aria-label="Code and notes for Peaceful Parlor"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a></div>
+    </article>
+    <article id="Day10" aria-labelledby="title-10">
+      <a class="cover" href="Day10/visualize.html" tabindex="-1" aria-label="Day 10 · Icy Expanse" style="--col:0;--row:3"><span>Day 10</span></a>
+      <div class="summary">
+        <div class="heading">
+          <h3 id="title-10"><a href="Day10/visualize.html">Icy Expanse</a></h3>
+          <span class="stars" role="img" aria-label="2 stars" title="2 of 2 parts solved"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg></span>
+        </div>
+        <p>Guide robots through icy mazes to reach shelter in the fewest moves.</p>
+      </div>
+      <div class="actions"><a class="primary" href="Day10/visualize.html" aria-label="Visualize Icy Expanse"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m5 7V4m6 16V9m5 11V6"/></svg> Visualize</a><a class="video" href="Day10/video/Day10.mp4" aria-label="Video for Icy Expanse"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a><a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day10" title="Solution and notes on GitHub" aria-label="Code and notes for Icy Expanse"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a></div>
+    </article>
+    <article id="Day11" aria-labelledby="title-11">
+      <a class="cover" href="Day11/visualize.html" tabindex="-1" aria-label="Day 11 · Sprawling Warehouse" style="--col:1;--row:3"><span>Day 11</span></a>
+      <div class="summary">
+        <div class="heading">
+          <h3 id="title-11"><a href="Day11/visualize.html">Sprawling Warehouse</a></h3>
+          <span class="stars" role="img" aria-label="2 stars" title="2 of 2 parts solved"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg></span>
+        </div>
+        <p>Trace a warehouse program to match item numbers with storage locations.</p>
+      </div>
+      <div class="actions"><a class="primary" href="Day11/visualize.html" aria-label="Visualize Sprawling Warehouse"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m5 7V4m6 16V9m5 11V6"/></svg> Visualize</a><a class="video" href="Day11/video/Day11.mp4" aria-label="Video for Sprawling Warehouse"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a><a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day11" title="Solution and notes on GitHub" aria-label="Code and notes for Sprawling Warehouse"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a></div>
+    </article>
+    <article id="Day12" aria-labelledby="title-12">
+      <a class="cover" href="Day12/visualize.html" tabindex="-1" aria-label="Day 12 · Unfathomable Workshop" style="--col:2;--row:3"><span>Day 12</span></a>
+      <div class="summary">
+        <div class="heading">
+          <h3 id="title-12"><a href="Day12/visualize.html">Unfathomable Workshop</a></h3>
+          <span class="stars" role="img" aria-label="2 stars" title="2 of 2 parts solved"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 15 9 22 9.6 16.6 14.4 18.3 22 12 18 5.7 22 7.4 14.4 2 9.6 9 9Z"/></svg></span>
+        </div>
+        <p>Find the shortest path through a workshop trillions of cells wide.</p>
+      </div>
+      <div class="actions"><a class="primary" href="Day12/visualize.html" aria-label="Visualize Unfathomable Workshop"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-7m5 7V4m6 16V9m5 11V6"/></svg> Visualize</a><a class="video" href="Day12/video/Day12.mp4" aria-label="Video for Unfathomable Workshop"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a><a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day12" title="Solution and notes on GitHub" aria-label="Code and notes for Unfathomable Workshop"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a></div>
+    </article>
+  </div>
+  <div class="empty" hidden>
+    <p>No puzzles found. Try a title or day number.</p>
+    <button>Clear search</button>
+  </div>
+</main>
+<footer class="wrap"><a href="https://adventofcode.com/2026">Advent of Code 2026 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6H18V17"/></svg></a><a href="#">Back to top ↑</a></footer>
+<dialog aria-labelledby="video-title">
+  <div><h2 id="video-title"></h2><button aria-label="Close video" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <video controls playsinline></video>
+</dialog>
 </body>
 </html>

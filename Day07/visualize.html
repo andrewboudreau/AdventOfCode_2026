@@ -2,36 +2,161 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Day 7: Lava Flows - Visualization</title>
+<!-- theme -->
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #0f0f23; color: #ccc; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; }
-  canvas { display: block; }
-  .panel { position: absolute; background: rgba(0,0,0,0.75); border: 1px solid #333366; border-radius: 10px; padding: 14px 16px; }
-  #info { top: 12px; left: 12px; width: 300px; }
-  #log { top: 12px; right: 12px; width: 330px; }
-  #controls { bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; }
-  h3 { margin: 0 0 8px; color: #00cc00; font-weight: 600; }
-  h4 { margin: 0 0 8px; color: #ffff66; font-weight: 600; }
-  .row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 14px; }
-  .row span:last-child { color: #fff; font-family: Consolas, monospace; }
+* { box-sizing: border-box }
+:root { color-scheme: dark; --mint: #68efbe; --gold: #ffda70; --line: #293952; --dim: #b2bfd3 }
+body { background: #080f1e; color: #f5f8ff; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; width: min(1450px,94%); margin: 0 auto 36px }
+h1,h2,p { margin: 0 }
+a { color: inherit; text-decoration: none }
+svg { flex: none; width: 18px; height: 18px }
+nav,nav a,header,.arrows,.arrows a,.settings,#controls,label,button { display: flex; align-items: center; gap: 8px }
+nav { border-bottom: 1px solid var(--line); padding: 10px 0; gap: 22px; font-weight: 600; color: var(--dim) }
+nav a { min-height: 40px }
+.home { color: var(--mint); margin-right: auto }
+nav a:hover { color: white }
+header { justify-content: space-between; padding-block: 20px }
+h1 { font-size: clamp(23px, 2.3vw, 34px); letter-spacing: -.035em; line-height: 1.22 }
+h1 span { display: inline-block; font: bold 16px Consolas, monospace; color: var(--mint); text-transform: uppercase; letter-spacing: .06em; vertical-align: middle; margin-right: 10px }
+main { display: grid; grid-template-columns: minmax(0,1fr) clamp(320px,26vw,390px); align-items: start; gap: 18px }
+aside,.content { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0,1fr) }
+.panel { background: #111c2f; border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0 }
+h2 { font-size: 17px; letter-spacing: -.015em; margin-bottom: 10px }
+.row { display: flex; justify-content: space-between; gap: 10px; padding-block: 4px; font-size: 14px; color: var(--dim) }
+.row span:last-child { font-family: Consolas, monospace; text-align: right; color: white; overflow-wrap: anywhere }
+#answer,#answer2 { font: 600 17px/1.5 Consolas, monospace; color: var(--gold); overflow-wrap: anywhere }
+#answer { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px }
+#result { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%) }
+.expanded #result:not(:empty) {
+  position: static; height: auto; width: auto; clip-path: none; color: var(--gold);
+  padding: 8px; text-align: center; font: 600 15px/1.5 Consolas, monospace; overflow-wrap: anywhere; flex: none;
+}
+.small { color: var(--dim); font-size: 14px; line-height: 1.65; margin-top: 8px }
+.small b { color: white }
+#stage { padding: 0; overflow: hidden }
+.settings,#controls { padding: 12px 16px; flex-wrap: wrap; gap: 10px }
+.settings { border-bottom: 1px solid var(--line) }
+.settings label,#controls label { font-size: 14px; color: var(--dim); font-weight: 500 }
+button,select,.arrows a,input[type=number] { background: #19283e; border: 1px solid #364864; color: #f5f8ff; border-radius: 8px; padding: 0 13px; height: 40px; font: 600 14px "Segoe UI", system-ui, sans-serif; cursor: pointer; justify-content: center }
+select { padding: 0 7px; min-width: 0; text-overflow: ellipsis }
+button:hover:not(:disabled),select:hover,.arrows a:hover { background: #263c56; border-color: #6e85a1 }
+button:disabled { opacity: .55; cursor: default }
+:focus-visible { outline: 3px solid #82baff; outline-offset: 2px }
+#expand,.arrows a { width: 40px; padding: 0 }
+#expand,#controls label { margin-left: auto }
+#c { width: 100%; display: block; height: clamp(380px,calc(100svh - 322px),840px); background: #090f20 }
+progress { display: block; appearance: none; width: 100%; height: 5px; border: 0; background: #28374d; color: var(--mint) }
+progress::-webkit-progress-bar { background: #28374d }
+progress::-webkit-progress-value { background: var(--mint) }
+progress::-moz-progress-bar { background: var(--mint) }
+#play { width: 104px; background: var(--mint); color: #05241e; border-color: transparent }
+#play:hover { background: #9cffdb }
+#play.running svg:first-child,#play:not(.running) svg:nth-child(2) { display: none }
+#speed { width: clamp(90px,10vw,160px); height: 32px; margin: 0; accent-color: var(--mint); cursor: pointer }
+body:has(.expanded) { overflow: hidden }
+#stage.expanded { position: fixed; inset: 0; z-index: 2; border-radius: 0; display: flex; flex-direction: column; overflow: auto }
+.expanded #c { flex: 1; min-height: 160px; height: 0 }
+.expanded #expand { background: #25514e; color: var(--mint) }
+.expanded progress { flex: none }
+@media(max-width: 1030px) {
+  main { grid-template-columns: minmax(0,1fr) 300px; gap: 12px }
+  .panel { padding: 14px }
+  .settings,#controls { padding: 10px; gap: 8px }
+  button { padding: 0 10px; gap: 6px }
+}
+@media(max-width: 920px) {
+  main { grid-template-columns: 100% }
+  .content { display: contents }
+  .guide { grid-row: 3 }
+  aside:has(> :nth-child(2)) { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #c { height: clamp(360px,56svh,640px) }
+}
+@media(max-width: 650px) {
+  body { width: 94% }
+  nav { gap: 14px; font-size: 14px; padding-block: 6px }
+  nav a { gap: 5px }
+  nav svg { width: 16px }
+  header { padding-block: 14px }
+  h1 span { display: block; font-size: 14px; margin: 0 0 3px }
+  aside:has(> :nth-child(2)) { grid-template-columns: 100%; gap: 12px }
+  select { flex: 1; width: 0; height: 44px }
+  #part { flex: 1.25 }
+  #part.detailed { order: 1; flex: 1 0 100% }
+  #expand { flex: none }
+  .settings label { order: 1; width: 100% }
+  #c { height: clamp(300px,85vw,430px) }
+  #controls button { flex: 1; padding: 0; height: 44px; font-size: 13px }
+  #controls #finish { flex: 1.25 }
+  #controls label { width: 100%; gap: 14px }
+  #speed { flex: 1 }
+  #controls { padding-bottom: 6px }
+}
+@media(max-width: 380px) {
+  nav svg:not(.home svg),#controls button:not(#play) svg { display: none }
+  nav { gap: 10px }
+  h1 { font-size: 20px }
+  .arrows { gap: 4px }
+  #controls,.settings { gap: 6px; padding-inline: 7px }
+}
+</style>
+<!-- /theme -->
+<style>
   .rule { font-family: Consolas, monospace; font-size: 13px; padding: 1px 6px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rule.new { color: #00cc00; }
-  .rule.wait { color: #555577; }
-  .rule.dup { color: #888899; }
-  .rule.gold { background: rgba(255,255,102,0.15); color: #ffff66; }
-  button, select { background: #1c1c3a; color: #ccc; border: 1px solid #444477; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
-  button:hover { border-color: #00cc00; color: #fff; }
-  #answer { margin-top: 10px; font-family: Consolas, monospace; font-size: 22px; color: #ffff66; }
-  p.small { font-size: 13px; color: #888; margin: 6px 0 0; line-height: 1.4; }
-  a { color: #66aaff; }
+  .rule.new { color: #42dc9f; }
+  .rule.wait { color: #91a2ba; }
+  .rule.dup { color: #abbacf; }
+  .rule.gold { background: rgba(255,255,102,0.15); color: #ffda70; }
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-
-<div id="info" class="panel">
-  <h3>Day 7: Lava Flows</h3>
+<!-- navigation -->
+<nav>
+  <a class="home" href="../index.html#Day07"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z"/></svg> All days</a>
+  <a href="https://adventofcode.com/2026/day/7">Puzzle <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
+  <a href="video/Day07.mp4"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a>
+  <a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day07" title="Solution and notes"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a>
+</nav>
+<header>
+  <h1><span>Day 07</span> Lava Flows</h1>
+  <div class="arrows"><a href="../Day06/visualize.html" title="Previous day · Obscured Airfield" aria-label="Previous day · Obscured Airfield"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><a href="../Day08/visualize.html" title="Next day · Word Pass" aria-label="Next day · Word Pass"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
+</header>
+<!-- /navigation -->
+<main>
+<div class="content">
+<section id="stage" class="panel" aria-label="Visualization" data-speed="49" data-min-width="600" data-min-height="380">
+<div class="settings">
+  <select id="dataset" aria-label="Input data"><option value="problem">Puzzle input</option><option value="sample">Example</option></select>
+<!-- expand -->
+<button id="expand" aria-label="Expand visualization" title="Expand visualization"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+<!-- /expand -->
+</div>
+<canvas id="c" role="img" aria-label="Location map" aria-describedby="guide"></canvas>
+<!-- playback -->
+<div id="result" role="status"></div>
+<progress id="progress" max="1" value="0" aria-label="Visualization progress"></progress>
+<div id="controls">
+  <button id="play" aria-keyshortcuts="Space"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l13 8-13 8Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6ZM14 4h4v16h-4Z"/></svg><span>Play</span></button>
+  <button id="reset"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 2 8"/></svg> Restart</button>
+  <button id="finish"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5l11 7-11 7ZM19 5v14"/></svg> Skip to end</button>
+  <label>Speed <input type="range" id="speed" min="0" max="100"></label>
+</div>
+<!-- /playback -->
+</section>
+<section class="panel guide" id="guide">
+  <h2>How it works</h2>
+  <p class="small">Each sweep reads every instruction in order and places any location whose inputs are already known
+    (green dot; a line shows where it came from). Sweeps repeat until nothing new appears.
+    Then the chain of instructions that leads to the SHOVEL is traced in gold.
+    Part 2 needs the location named X, which no sweep can reach. Every instruction is a linear equation,
+    so the page feeds them one by one into an exact Gaussian elimination; each dot appears the moment the
+    equations so far pin that location down (cyan = only reachable by algebra).</p>
+</section>
+</div>
+<aside>
+<section id="info" class="panel">
+  <h2>Run details</h2>
   <div class="row"><span>Instructions</span><span id="rules">0</span></div>
   <div class="row"><span>Names</span><span id="names">0</span></div>
   <div class="row"><span>Sweep</span><span id="sweep">-</span></div>
@@ -39,27 +164,13 @@
   <div class="row"><span>Equations (Part 2)</span><span id="equations">-</span></div>
   <div class="row"><span>Phase</span><span id="phase">-</span></div>
   <div id="answer">-</div>
-  <p class="small">Each sweep reads every instruction in order and places any location whose inputs are already known
-    (green dot; a line shows where it came from). Sweeps repeat until nothing new appears.
-    Then the chain of instructions that leads to the SHOVEL is traced in gold.
-    Part 2 needs the location named X, which no sweep can reach. Every instruction is a linear equation,
-    so the page feeds them one by one into an exact Gaussian elimination; each dot appears the moment the
-    equations so far pin that location down (cyan = only reachable by algebra).
-    <br><a href="https://adventofcode.com/2026/day/7">Puzzle</a> · <a href="../index.html">All days</a></p>
-</div>
-
+</section>
 <div id="log" class="panel">
-  <h4 id="logtitle">Instructions</h4>
+  <h2 id="logtitle">Instructions</h2>
   <div id="lines"></div>
 </div>
-
-<div id="controls" class="panel">
-  <select id="dataset"><option value="problem">Puzzle input</option><option value="sample">Example</option></select>
-  <button id="play">Pause</button>
-  <button id="reset">Restart</button>
-  <button id="finish">Skip to end</button>
-  <label>Speed <input type="range" id="speed" min="1" max="200" value="20"></label>
-</div>
+</aside>
+</main>
 
 <script type="text/plain" id="input-sample">A is at 10606,13707
 B is +17,-161 from A
@@ -878,7 +989,7 @@ JRPDF is -179,+48 from FQVTCD
 <script>
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
-let playing = true, S = null;
+let S = null;
 // One timeline: [0,E) sweep rule checks, [E,C) SHOVEL trace, [C,P2) pause, [P2,T) Part 2 equations
 let pos = 0;
 let acc = 0;
@@ -1059,14 +1170,13 @@ function update() {
 }
 
 // ---------------------------------------------------------------- drawing
-function draw() {
-  const W = cv.width = innerWidth, H = cv.height = innerHeight;
-  ctx.fillStyle = '#0f0f23'; ctx.fillRect(0, 0, W, H);
+function draw(W, H) {
+  ctx.fillStyle = '#090f20'; ctx.fillRect(0, 0, W, H);
   if (!S) return;
   const { rules, known, via, events, chain, E, C, P2 } = S;
   const part2 = pos >= P2;
   const box = part2 ? S.box2 : S.box;
-  const x0 = 350, x1 = W - 370, y0 = 40, y1 = H - 130;
+  const x0 = 34, x1 = W - 70, y0 = 48, y1 = H - 88;
   const spanX = Math.max(1, box[1] - box[0]), spanY = Math.max(1, box[3] - box[2]);
   const sc = Math.min((x1 - x0) / spanX, (y1 - y0) / spanY);
   const ox = (x0 + x1) / 2 - (box[0] + box[1]) / 2 * sc, oy = (y0 + y1) / 2 - (box[2] + box[3]) / 2 * sc;
@@ -1075,8 +1185,8 @@ function draw() {
   const small = known.size < 30;
 
   // frame + corner labels
-  ctx.strokeStyle = '#1c1c3a'; ctx.strokeRect(ox + box[0] * sc - 12, oy + box[2] * sc - 12, spanX * sc + 24, spanY * sc + 24);
-  ctx.fillStyle = '#555577'; ctx.font = '12px Consolas, monospace';
+  ctx.strokeStyle = '#1b2b44'; ctx.strokeRect(ox + box[0] * sc - 12, oy + box[2] * sc - 12, spanX * sc + 24, spanY * sc + 24);
+  ctx.fillStyle = '#98adc8'; ctx.font = '12px Consolas, monospace';
   ctx.fillText(`${box[0]},${box[2]}`, ox + box[0] * sc - 12, oy + box[2] * sc - 18);
   ctx.textAlign = 'right'; ctx.fillText(`${box[1]},${box[3]}`, ox + box[1] * sc + 12, oy + box[3] * sc + 28); ctx.textAlign = 'left';
 
@@ -1099,18 +1209,18 @@ function draw() {
   const order = [];
   for (let i = 0; i < upto; i++) if (events[i].status === 'new') order.push(rules[events[i].r].name);
   for (const n of order) link(n, tracing ? 'rgba(80,80,120,0.35)' : 'rgba(0,204,0,0.25)', 1);
-  for (const n of traced) link(n, '#ffff66', 2);
+  for (const n of traced) link(n, '#ffda70', 2);
 
   // dots
   const recent = new Set(order.slice(-6));
   for (const n of order) {
     const [x, y] = P(n), rule = rules[via.get(n)];
     const r = small ? 7 : 3;
-    ctx.fillStyle = traced.has(n) ? '#ffff66' : tracing ? '#335533' : rule.kind === 'at' ? '#00cc00' : rule.kind === 'from' ? '#66aaff' : '#cc66ff';
+    ctx.fillStyle = traced.has(n) ? '#ffda70' : tracing ? '#335533' : rule.kind === 'at' ? '#42dc9f' : rule.kind === 'from' ? '#66aaff' : '#cc66ff';
     ctx.beginPath(); ctx.arc(x, y, traced.has(n) ? r + 1 : r, 0, 7); ctx.fill();
     if (!tracing && recent.has(n)) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 5, 0, 7); ctx.stroke(); }
     if (small || traced.has(n) && n === 'SHOVEL') {
-      ctx.fillStyle = traced.has(n) ? '#ffff66' : '#ccc'; ctx.font = (n === 'SHOVEL' ? 'bold 16px' : '14px') + ' Consolas, monospace';
+      ctx.fillStyle = traced.has(n) ? '#ffda70' : '#ccc'; ctx.font = (n === 'SHOVEL' ? 'bold 16px' : '14px') + ' Consolas, monospace';
       ctx.fillText(n, x + 10, y - 8);
     }
   }
@@ -1118,12 +1228,12 @@ function draw() {
   if (pos >= C) {
     const [x, y] = P('SHOVEL'), p = known.get('SHOVEL');
     const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 250);
-    ctx.strokeStyle = '#ffff66'; ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ffda70'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(x, y, 12 + 5 * pulse, 0, 7); ctx.stroke();
-    ctx.fillStyle = '#ffff66'; ctx.font = 'bold 18px Consolas, monospace';
+    ctx.fillStyle = '#ffda70'; ctx.font = 'bold 18px Consolas, monospace';
     ctx.fillText(`${p[0]},${p[1]}`, x + 12, y + 24);
   }
-  legend(H, x0, [['#00cc00', 'is at'], ['#66aaff', 'offset from'], ['#cc66ff', 'between'], ['#ffff66', 'SHOVEL chain']]);
+  legend(H, x0, [['#42dc9f', 'is at'], ['#66aaff', 'offset from'], ['#cc66ff', 'between'], ['#ffda70', 'SHOVEL chain']]);
 }
 
 function drawPart2(toScreen, small) {
@@ -1140,8 +1250,8 @@ function drawPart2(toScreen, small) {
   }
   if (known.has('SHOVEL')) {
     const [x, y] = toScreen(known.get('SHOVEL'));
-    ctx.strokeStyle = '#ffff66'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.stroke();
-    ctx.fillStyle = '#ffff66'; ctx.font = '13px Consolas, monospace'; ctx.fillText('SHOVEL', x + 10, y - 8);
+    ctx.strokeStyle = '#ffda70'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffda70'; ctx.font = '13px Consolas, monospace'; ctx.fillText('SHOVEL', x + 10, y - 8);
   }
   const xp = lin.pinned.get('X');
   if (xp && names.includes('X')) {
@@ -1157,14 +1267,17 @@ function drawPart2(toScreen, small) {
 function legend(H, x0, items) {
   ctx.font = '13px Segoe UI, sans-serif';
   items.forEach(([c, t], i) => {
-    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x0 + 8 + i * 140, H - 96, 5, 0, 7); ctx.fill();
-    ctx.fillStyle = '#888'; ctx.fillText(t, x0 + 18 + i * 140, H - 92);
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x0 + 8 + i * 140, H - 24, 5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#888'; ctx.fillText(t, x0 + 18 + i * 140, H - 20);
   });
 }
 
-function loop() {
-  if (playing && pos < S.T) {
-    const sp = +$('speed').value / 20;
+function progress() { return pos / S.T; }
+
+const speedRange = [1, 200];
+function advanceFrame(speed) {
+  if (pos < S.T) {
+    const sp = speed / 20;
     acc += pos < S.E ? sp * Math.max(0.12, S.E / 900)
          : pos < S.C ? sp * Math.max(0.1, S.chain.length / 400)
          : pos < S.P2 ? sp
@@ -1172,16 +1285,113 @@ function loop() {
     const n = Math.floor(acc); acc -= n;
     if (n) { pos = Math.min(S.T, pos + n); update(); }
   }
-  draw();
-  requestAnimationFrame(loop);
 }
 
 $('dataset').onchange = load;
-$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
-$('reset').onclick = restart;
 $('finish').onclick = () => { pos = S.T; update(); };
-load();
-loop();
 </script>
+<!-- player -->
+<script>
+// Each puzzle defines speedRange in its own units and consumes the rate in advanceFrame.
+(() => {
+  const stage = $('stage'), play = $('play'), speed = $('speed');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let playing = !reducedMotion, frame = 0;
+  speed.value = stage.dataset.speed;
+  const [slow, fast] = speedRange;
+  function playbackRate() {
+    // Ease into a geometric ramp for fine control near the slow end.
+    const position = speed.valueAsNumber / 100;
+    return slow * (fast / slow) ** (position ** 1.25);
+  }
+
+  function render() {
+    const amount = progress();
+    const complete = amount >= 1;
+    const running = playing && !complete;
+    const label = complete ? 'Replay' : running ? 'Pause' : 'Play';
+    if (play.lastElementChild.textContent !== label) play.lastElementChild.textContent = label;
+    play.classList.toggle('running', running);
+    if (!$('answer2')) $('answer').hidden = $('answer').textContent === '-';
+    if (complete !== $('finish').disabled) {
+      $('finish').disabled = complete;
+      $('result').textContent = complete
+        ? [$('answer'), $('answer2')].filter(Boolean).map(el => el.innerText.replaceAll('\n', ' · ')).join(' · ')
+        : '';
+    }
+    $('progress').value = complete ? 1 : amount;
+    if (!running) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    } else if (!frame) {
+      frame = requestAnimationFrame(tickPlayer);
+    }
+    ctx.save();
+    draw(canvasWidth, canvasHeight);
+    ctx.restore();
+  }
+
+  function tickPlayer() {
+    frame = 0;
+    advanceFrame(playbackRate());
+    render();
+  }
+
+  function resize() {
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    const scale = Math.max(1, Number(stage.dataset.minWidth) / w, Number(stage.dataset.minHeight) / h);
+    const ratio = Math.max(scale, Math.min(devicePixelRatio, 2));
+    cv.width = Math.round(w * ratio);
+    cv.height = Math.round(h * ratio);
+    canvasWidth = Math.round(w * scale);
+    canvasHeight = Math.round(h * scale);
+    ctx.setTransform(cv.width / canvasWidth, 0, 0, cv.height / canvasHeight, 0, 0);
+    render();
+  }
+
+  play.onclick = () => {
+    if (progress() >= 1) {
+      restart();
+      playing = true;
+    } else {
+      playing = !playing;
+    }
+    render();
+  };
+  $('reset').onclick = () => {
+    restart();
+    render();
+  };
+  // A completed animation stays idle until Replay or a new input.
+  stage.addEventListener('change', event => {
+    if (event.target !== speed) render();
+  });
+  $('finish').addEventListener('click', render);
+  $('regions')?.addEventListener('click', render);
+
+  const expand = $('expand');
+  function toggleStage() {
+    const expanded = stage.classList.toggle('expanded');
+    expand.title = expanded ? 'Exit expanded view (Esc)' : 'Expand visualization';
+    expand.setAttribute('aria-label', expand.title);
+    document.querySelectorAll('nav, header, aside, .guide').forEach(el => el.inert = expanded);
+    expand.focus({preventScroll: true});
+  }
+  expand.onclick = toggleStage;
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && stage.classList.contains('expanded')) toggleStage();
+    if (event.code !== 'Space' || event.altKey || event.metaKey || event.ctrlKey ||
+        event.target.closest('select,input,button,a')) return;
+    event.preventDefault();
+    if (!event.repeat) play.click();
+  });
+
+  let canvasWidth, canvasHeight;
+  load();
+  new ResizeObserver(resize).observe(cv);
+})();
+</script>
+<!-- /player -->
 </body>
 </html>

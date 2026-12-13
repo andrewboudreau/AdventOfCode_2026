@@ -2,35 +2,160 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Day 4: Perilous Pier - Visualization</title>
+<!-- theme -->
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #0f0f23; color: #ccc; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; }
-  canvas { display: block; }
-  .panel { position: absolute; background: rgba(0,0,0,0.75); border: 1px solid #333366; border-radius: 10px; padding: 14px 16px; }
-  #info { top: 12px; left: 12px; width: 300px; }
-  #board { top: 12px; right: 12px; width: 240px; }
-  #controls { bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; }
-  h3 { margin: 0 0 8px; color: #00cc00; font-weight: 600; }
-  h4 { margin: 0 0 8px; color: #ffff66; font-weight: 600; }
-  .row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 14px; }
-  .row span:last-child { color: #fff; font-family: Consolas, monospace; }
+* { box-sizing: border-box }
+:root { color-scheme: dark; --mint: #68efbe; --gold: #ffda70; --line: #293952; --dim: #b2bfd3 }
+body { background: #080f1e; color: #f5f8ff; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; width: min(1450px,94%); margin: 0 auto 36px }
+h1,h2,p { margin: 0 }
+a { color: inherit; text-decoration: none }
+svg { flex: none; width: 18px; height: 18px }
+nav,nav a,header,.arrows,.arrows a,.settings,#controls,label,button { display: flex; align-items: center; gap: 8px }
+nav { border-bottom: 1px solid var(--line); padding: 10px 0; gap: 22px; font-weight: 600; color: var(--dim) }
+nav a { min-height: 40px }
+.home { color: var(--mint); margin-right: auto }
+nav a:hover { color: white }
+header { justify-content: space-between; padding-block: 20px }
+h1 { font-size: clamp(23px, 2.3vw, 34px); letter-spacing: -.035em; line-height: 1.22 }
+h1 span { display: inline-block; font: bold 16px Consolas, monospace; color: var(--mint); text-transform: uppercase; letter-spacing: .06em; vertical-align: middle; margin-right: 10px }
+main { display: grid; grid-template-columns: minmax(0,1fr) clamp(320px,26vw,390px); align-items: start; gap: 18px }
+aside,.content { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0,1fr) }
+.panel { background: #111c2f; border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0 }
+h2 { font-size: 17px; letter-spacing: -.015em; margin-bottom: 10px }
+.row { display: flex; justify-content: space-between; gap: 10px; padding-block: 4px; font-size: 14px; color: var(--dim) }
+.row span:last-child { font-family: Consolas, monospace; text-align: right; color: white; overflow-wrap: anywhere }
+#answer,#answer2 { font: 600 17px/1.5 Consolas, monospace; color: var(--gold); overflow-wrap: anywhere }
+#answer { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px }
+#result { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%) }
+.expanded #result:not(:empty) {
+  position: static; height: auto; width: auto; clip-path: none; color: var(--gold);
+  padding: 8px; text-align: center; font: 600 15px/1.5 Consolas, monospace; overflow-wrap: anywhere; flex: none;
+}
+.small { color: var(--dim); font-size: 14px; line-height: 1.65; margin-top: 8px }
+.small b { color: white }
+#stage { padding: 0; overflow: hidden }
+.settings,#controls { padding: 12px 16px; flex-wrap: wrap; gap: 10px }
+.settings { border-bottom: 1px solid var(--line) }
+.settings label,#controls label { font-size: 14px; color: var(--dim); font-weight: 500 }
+button,select,.arrows a,input[type=number] { background: #19283e; border: 1px solid #364864; color: #f5f8ff; border-radius: 8px; padding: 0 13px; height: 40px; font: 600 14px "Segoe UI", system-ui, sans-serif; cursor: pointer; justify-content: center }
+select { padding: 0 7px; min-width: 0; text-overflow: ellipsis }
+button:hover:not(:disabled),select:hover,.arrows a:hover { background: #263c56; border-color: #6e85a1 }
+button:disabled { opacity: .55; cursor: default }
+:focus-visible { outline: 3px solid #82baff; outline-offset: 2px }
+#expand,.arrows a { width: 40px; padding: 0 }
+#expand,#controls label { margin-left: auto }
+#c { width: 100%; display: block; height: clamp(380px,calc(100svh - 322px),840px); background: #090f20 }
+progress { display: block; appearance: none; width: 100%; height: 5px; border: 0; background: #28374d; color: var(--mint) }
+progress::-webkit-progress-bar { background: #28374d }
+progress::-webkit-progress-value { background: var(--mint) }
+progress::-moz-progress-bar { background: var(--mint) }
+#play { width: 104px; background: var(--mint); color: #05241e; border-color: transparent }
+#play:hover { background: #9cffdb }
+#play.running svg:first-child,#play:not(.running) svg:nth-child(2) { display: none }
+#speed { width: clamp(90px,10vw,160px); height: 32px; margin: 0; accent-color: var(--mint); cursor: pointer }
+body:has(.expanded) { overflow: hidden }
+#stage.expanded { position: fixed; inset: 0; z-index: 2; border-radius: 0; display: flex; flex-direction: column; overflow: auto }
+.expanded #c { flex: 1; min-height: 160px; height: 0 }
+.expanded #expand { background: #25514e; color: var(--mint) }
+.expanded progress { flex: none }
+@media(max-width: 1030px) {
+  main { grid-template-columns: minmax(0,1fr) 300px; gap: 12px }
+  .panel { padding: 14px }
+  .settings,#controls { padding: 10px; gap: 8px }
+  button { padding: 0 10px; gap: 6px }
+}
+@media(max-width: 920px) {
+  main { grid-template-columns: 100% }
+  .content { display: contents }
+  .guide { grid-row: 3 }
+  aside:has(> :nth-child(2)) { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #c { height: clamp(360px,56svh,640px) }
+}
+@media(max-width: 650px) {
+  body { width: 94% }
+  nav { gap: 14px; font-size: 14px; padding-block: 6px }
+  nav a { gap: 5px }
+  nav svg { width: 16px }
+  header { padding-block: 14px }
+  h1 span { display: block; font-size: 14px; margin: 0 0 3px }
+  aside:has(> :nth-child(2)) { grid-template-columns: 100%; gap: 12px }
+  select { flex: 1; width: 0; height: 44px }
+  #part { flex: 1.25 }
+  #part.detailed { order: 1; flex: 1 0 100% }
+  #expand { flex: none }
+  .settings label { order: 1; width: 100% }
+  #c { height: clamp(300px,85vw,430px) }
+  #controls button { flex: 1; padding: 0; height: 44px; font-size: 13px }
+  #controls #finish { flex: 1.25 }
+  #controls label { width: 100%; gap: 14px }
+  #speed { flex: 1 }
+  #controls { padding-bottom: 6px }
+}
+@media(max-width: 380px) {
+  nav svg:not(.home svg),#controls button:not(#play) svg { display: none }
+  nav { gap: 10px }
+  h1 { font-size: 20px }
+  .arrows { gap: 4px }
+  #controls,.settings { gap: 6px; padding-inline: 7px }
+}
+</style>
+<!-- /theme -->
+<style>
   .hist { display: flex; align-items: center; gap: 6px; font-family: Consolas, monospace; font-size: 13px; margin: 3px 0; }
   .hist .lbl { width: 34px; color: #aaa; }
   .hist .bar { height: 12px; border-radius: 3px; }
   .hist .n { color: #fff; }
-  button, select { background: #1c1c3a; color: #ccc; border: 1px solid #444477; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
-  button:hover { border-color: #00cc00; color: #fff; }
-  #answer { margin-top: 10px; font-family: Consolas, monospace; font-size: 22px; color: #ffff66; }
-  p.small { font-size: 13px; color: #888; margin: 6px 0 0; line-height: 1.4; }
-  a { color: #66aaff; }
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-
-<div id="info" class="panel">
-  <h3>Day 4: Perilous Pier</h3>
+<!-- navigation -->
+<nav>
+  <a class="home" href="../index.html#Day04"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z"/></svg> All days</a>
+  <a href="https://adventofcode.com/2026/day/4">Puzzle <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
+  <a href="video/Day04.mp4"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a>
+  <a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day04" title="Solution and notes"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a>
+</nav>
+<header>
+  <h1><span>Day 04</span> Perilous Pier</h1>
+  <div class="arrows"><a href="../Day03/visualize.html" title="Previous day · Foggy Forest" aria-label="Previous day · Foggy Forest"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><a href="../Day05/visualize.html" title="Next day · Rhythmic Factory" aria-label="Next day · Rhythmic Factory"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
+</header>
+<!-- /navigation -->
+<main>
+<div class="content">
+<section id="stage" class="panel" aria-label="Visualization" data-speed="69" data-min-width="510" data-min-height="470">
+<div class="settings">
+  <select id="dataset" aria-label="Input data"><option value="problem">Puzzle input</option><option value="sample">Example</option></select>
+  <select id="part" aria-label="Puzzle part"><option value="1">Part 1</option><option value="2">Part 2</option></select>
+<!-- expand -->
+<button id="expand" aria-label="Expand visualization" title="Expand visualization"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+<!-- /expand -->
+</div>
+<canvas id="c" role="img" aria-label="Barcode patterns and conflicts" aria-describedby="guide"></canvas>
+<!-- playback -->
+<div id="result" role="status"></div>
+<progress id="progress" max="1" value="0" aria-label="Visualization progress"></progress>
+<div id="controls">
+  <button id="play" aria-keyshortcuts="Space"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l13 8-13 8Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6ZM14 4h4v16h-4Z"/></svg><span>Play</span></button>
+  <button id="reset"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 2 8"/></svg> Restart</button>
+  <button id="finish"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5l11 7-11 7ZM19 5v14"/></svg> Skip to end</button>
+  <label>Speed <input type="range" id="speed" min="0" max="100"></label>
+</div>
+<!-- /playback -->
+</section>
+<section class="panel guide" id="guide">
+  <h2>How it works</h2>
+  <p class="small">A list of p instructions puts instruction i % p at position i, so the barcode is folded into rows of p:
+    each column must hold at most one known colour (<b>?</b> fits anything). Red columns conflict. The first p with no
+    conflicts is the answer for that barcode; Part 1 adds them all up.
+    The wall below has one tile per barcode, coloured by its answer.
+    Part 2 joins all lines into one giant barcode and folds that instead; the example for Part 2 is the puzzle's second example.</p>
+</section>
+</div>
+<aside>
+<section id="info" class="panel">
+  <h2>Run details</h2>
   <div id="p1info">
   <div class="row"><span>Barcodes solved</span><span id="solved">0</span></div>
   <div class="row"><span>Current barcode</span><span id="current">-</span></div>
@@ -43,27 +168,13 @@
   <div class="row"><span>First clash</span><span id="gclash">-</span></div>
   </div>
   <div id="answer">-</div>
-  <p class="small">A list of p instructions puts instruction i % p at position i, so the barcode is folded into rows of p:
-    each column must hold at most one known colour (<b>?</b> fits anything). Red columns conflict. The first p with no
-    conflicts is the answer for that barcode; Part 1 adds them all up.
-    The wall below has one tile per barcode, coloured by its answer.
-    Part 2 joins all lines into one giant barcode and folds that instead; the example for Part 2 is the puzzle's second example.
-    <br><a href="https://adventofcode.com/2026/day/4">Puzzle</a> · <a href="../index.html">All days</a></p>
-</div>
-
+</section>
 <div id="board" class="panel">
-  <h4 id="boardTitle">Barcodes by length p</h4>
+  <h2 id="boardTitle">Barcodes by length p</h2>
   <div id="hist"></div>
 </div>
-
-<div id="controls" class="panel">
-  <select id="part"><option value="1">Part 1</option><option value="2">Part 2</option></select>
-  <select id="dataset"><option value="problem">Puzzle input</option><option value="sample">Example</option></select>
-  <button id="play">Pause</button>
-  <button id="reset">Restart</button>
-  <button id="finish">Skip to end</button>
-  <label>Speed <input type="range" id="speed" min="1" max="100" value="30"></label>
-</div>
+</aside>
+</main>
 
 <script type="text/plain" id="input-sample">rgbrgbrgbr
 ?rv
@@ -4097,11 +4208,11 @@ yo?b??y?
 <script>
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
-const COLOR = { r: '#ff5a5a', o: '#ffaa3c', y: '#ffff66', g: '#00cc00', b: '#64a0ff', v: '#be82ff' };
+const COLOR = { r: '#ff5a5a', o: '#ffaa3c', y: '#ffda70', g: '#42dc9f', b: '#64a0ff', v: '#be82ff' };
 const RGB = { r: [255, 90, 90], o: [255, 170, 60], y: [255, 255, 102], g: [0, 204, 0], b: [100, 160, 255], v: [190, 130, 255], '?': [42, 42, 74] };
 const UNKNOWN = '#2a2a4a';
 
-let part = 1, playing = true, acc = 0;
+let part = 1, acc = 0;
 // Part 1 state
 let codes = [], answers = [], total = 0, hist = [], maxLen = 1;
 let idx = 0, p = 1, last = null;
@@ -4215,11 +4326,12 @@ function pColor(k) {
 }
 
 function cell(x, y, s, ch, opts = {}) {
+  ctx.save();
   ctx.globalAlpha = opts.alpha ?? 1;
   ctx.fillStyle = ch === '?' ? UNKNOWN : COLOR[ch] || '#555';
   ctx.fillRect(x, y, s - 3, s - 3);
   if (ch === '?' || opts.label) {
-    ctx.fillStyle = ch === '?' ? '#8888aa' : '#0f0f23';
+    ctx.fillStyle = ch === '?' ? '#8888aa' : '#090f20';
     ctx.font = `bold ${Math.floor(s * 0.5)}px Consolas, monospace`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(opts.label || ch, x + (s - 3) / 2, y + (s - 3) / 2 + 1);
@@ -4228,31 +4340,30 @@ function cell(x, y, s, ch, opts = {}) {
     ctx.strokeStyle = opts.outline; ctx.lineWidth = 3;
     ctx.strokeRect(x - 1.5, y - 1.5, s, s);
   }
-  ctx.globalAlpha = 1;
+  ctx.restore();
 }
 
-function draw() {
-  const W = cv.width = innerWidth, H = cv.height = innerHeight;
-  ctx.fillStyle = '#0f0f23'; ctx.fillRect(0, 0, W, H);
+function draw(W, H) {
+  ctx.fillStyle = '#090f20'; ctx.fillRect(0, 0, W, H);
   if (!codes.length) return;
   if (part === 2) return drawPart2(W, H);
-  const x0 = 340, x1 = W - 270;
+  const x0 = 20, x1 = W - 20;
   ctx.textBaseline = 'alphabetic';
 
   // ---- focused barcode
   let wallTop = 150;
   if (last) {
     const { code, p, slot, bad, ok } = last;
-    const s = 40;
-    ctx.fillStyle = '#777799'; ctx.font = '14px Segoe UI, sans-serif'; ctx.textAlign = 'left';
+    const s = Math.min(40, Math.floor((x1 - x0 - 24) / (code.length * 2)));
+    ctx.fillStyle = '#a4b6cf'; ctx.font = '14px Segoe UI, sans-serif'; ctx.textAlign = 'left';
     ctx.fillText(`barcode #${last.idx + 1}`, x0, 34);
     for (let i = 0; i < code.length; i++) cell(x0 + i * s, 44, s, code[i]);
 
     // folded grid: column r = positions with i % p == r
-    const fs = 30, gx = x0, gy = 140;
-    ctx.fillStyle = ok ? '#00cc00' : '#ff5a5a'; ctx.font = 'bold 18px Consolas, monospace';
+    const fs = Math.min(30, Math.floor((H - 255) / code.length), s), gx = x0, gy = 116;
+    ctx.fillStyle = ok ? '#42dc9f' : '#ff5a5a'; ctx.font = 'bold 18px Consolas, monospace';
     ctx.fillText(`p = ${p}  ${ok ? '✓ fits' : '✗ conflict'}`, gx, gy - 14);
-    ctx.fillStyle = '#777799'; ctx.font = '12px Consolas, monospace';
+    ctx.fillStyle = '#a4b6cf'; ctx.font = '12px Consolas, monospace';
     ctx.fillText('instructions', gx + p * fs + 10, gy + 18);
     for (let r = 0; r < p; r++) {
       const ch = bad[r] ? '?' : slot[r];
@@ -4267,21 +4378,21 @@ function draw() {
     }
     // printed result: repeat the instructions; unconstrained slots printed as faded 'r'
     if (ok) {
-      const px = Math.max(gx + p * fs + 110, x0 + code.length * s + 40), py = gy + 40;
-      ctx.fillStyle = '#777799'; ctx.font = '12px Consolas, monospace';
-      ctx.fillText('printed', px, py - 8);
+      const px = x0 + (x1 - x0) / 2 + 8, py = gy + 40;
+      ctx.fillStyle = '#a4b6cf'; ctx.font = '12px Consolas, monospace';
+      ctx.fillText('printed', px, py - 4);
       for (let i = 0; i < code.length; i++) {
         const sl = slot[i % p];
         cell(px + i * fs, py, fs, sl === '?' ? 'r' : sl, { alpha: code[i] === '?' ? 0.45 : 1 });
       }
-      ctx.fillStyle = '#ffff66'; ctx.font = 'bold 16px Consolas, monospace';
+      ctx.fillStyle = '#ffda70'; ctx.font = 'bold 16px Consolas, monospace';
       ctx.fillText(`${p} instruction${p > 1 ? 's' : ''}`, px, py + fs + 22);
     }
     wallTop = gy + 40 + Math.max(rows, 3) * fs + 30;
   }
 
   // ---- wall of tiles: one per barcode, coloured by answer
-  const y1 = H - 80;
+  const y1 = H - 20;
   const n = codes.length, ww = x1 - x0, wh = Math.max(40, y1 - wallTop);
   let tile = Math.floor(Math.sqrt(ww * wh / n));
   while (tile > 2 && Math.floor(ww / tile) * Math.floor(wh / tile) < n) tile--;
@@ -4291,10 +4402,10 @@ function draw() {
   for (let i = 0; i < n; i++) {
     const x = x0 + (i % cols) * tile, y = wallTop + Math.floor(i / cols) * tile;
     if (y > H) break;
-    ctx.fillStyle = answers[i] ? pColor(answers[i]) : '#1c1c3a';
+    ctx.fillStyle = answers[i] ? pColor(answers[i]) : '#1b2b44';
     ctx.fillRect(x, y, tile - gap, tile - gap);
     if (answers[i] && tile >= 20) {
-      ctx.fillStyle = '#0f0f23'; ctx.font = `bold ${Math.floor(tile * 0.45)}px Consolas, monospace`;
+      ctx.fillStyle = '#090f20'; ctx.font = `bold ${Math.floor(tile * 0.45)}px Consolas, monospace`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(answers[i], x + (tile - gap) / 2, y + (tile - gap) / 2 + 1);
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -4327,14 +4438,14 @@ function foldImage(t) {
 }
 
 function drawPart2(W, H) {
-  const x0 = 340, x1 = W - 270, y0 = 70, y1 = H - 90;
+  const x0 = 20, x1 = W - 20, y0 = 70, y1 = H - 40;
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   const t = tries[tryPos - 1];
-  ctx.fillStyle = '#777799'; ctx.font = '14px Segoe UI, sans-serif';
-  ctx.fillText(`one barcode of ${giant.length.toLocaleString()} colours, folded into rows of p (each column = one instruction)`, x0, 30);
+  ctx.fillStyle = '#a4b6cf'; ctx.font = '14px Segoe UI, sans-serif';
+  ctx.fillText(`one barcode of ${giant.length.toLocaleString()} colors folded into rows of p`, x0, 30);
   if (!t) return;
   const ok = !t.clash;
-  ctx.fillStyle = ok ? '#00cc00' : '#ff5a5a'; ctx.font = 'bold 18px Consolas, monospace';
+  ctx.fillStyle = ok ? '#42dc9f' : '#ff5a5a'; ctx.font = 'bold 18px Consolas, monospace';
   ctx.fillText(`p = ${t.p}  ${ok ? '✓ every column has one colour' : `✗ clash at position ${t.clash.i}`}`, x0, 56);
 
   const { off, rows } = foldImage(t);
@@ -4342,9 +4453,9 @@ function drawPart2(W, H) {
   const cw = Math.min(28, bw / t.p), ch = Math.min(28, Math.max(cw, 12), bh / rows);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(off, x0, y0, t.p * cw, rows * ch);
-  ctx.strokeStyle = '#333366'; ctx.lineWidth = 1; ctx.strokeRect(x0 - 0.5, y0 - 0.5, t.p * cw + 1, rows * ch + 1);
+  ctx.strokeStyle = '#344763'; ctx.lineWidth = 1; ctx.strokeRect(x0 - 0.5, y0 - 0.5, t.p * cw + 1, rows * ch + 1);
   if (cw >= 8) {             // cell gaps when big enough
-    ctx.strokeStyle = '#0f0f23'; ctx.lineWidth = 2;
+    ctx.strokeStyle = '#090f20'; ctx.lineWidth = 2;
     for (let c = 1; c < t.p; c++) { ctx.beginPath(); ctx.moveTo(x0 + c * cw, y0); ctx.lineTo(x0 + c * cw, y0 + rows * ch); ctx.stroke(); }
     for (let r = 1; r < rows; r++) { ctx.beginPath(); ctx.moveTo(x0, y0 + r * ch); ctx.lineTo(x0 + t.p * cw, y0 + r * ch); ctx.stroke(); }
   }
@@ -4360,7 +4471,7 @@ function drawPart2(W, H) {
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.setLineDash([]);
   }
   if (rows < Math.ceil(giant.length / t.p)) {
-    ctx.fillStyle = '#777799'; ctx.font = '12px Consolas, monospace';
+    ctx.fillStyle = '#a4b6cf'; ctx.font = '12px Consolas, monospace';
     ctx.fillText(`… ${Math.ceil(giant.length / t.p) - rows} more rows not shown (dim = not checked yet)`, x0, Math.min(y1 + 16, y0 + rows * ch + 16));
   }
 }
@@ -4368,37 +4479,137 @@ function drawPart2(W, H) {
 function drawMini() {
   const m = $('mini'); if (!m || !m.getContext) return;
   const c = m.getContext('2d'), w = m.width, h = m.height;
-  c.fillStyle = '#0f0f23'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#090f20'; c.fillRect(0, 0, w, h);
   const maxP = tries.length ? tries[tries.length - 1].p : 1;
   const maxI = Math.max(1, ...tries.map(t => t.clash ? t.clash.i : 0));
-  c.strokeStyle = '#333366'; c.beginPath(); c.moveTo(0, h); c.lineTo(w, h - Math.min(1, maxP / maxI) * h); c.stroke();
+  c.strokeStyle = '#344763'; c.beginPath(); c.moveTo(0, h); c.lineTo(w, h - Math.min(1, maxP / maxI) * h); c.stroke();
   c.fillStyle = '#ff5a5a';
   for (let k = 0; k < tryPos; k++) {
     const t = tries[k];
-    if (!t.clash) { c.fillStyle = '#ffff66'; c.fillRect(t.p / maxP * (w - 4), 0, 3, h); continue; }
+    if (!t.clash) { c.fillStyle = '#ffda70'; c.fillRect(t.p / maxP * (w - 4), 0, 3, h); continue; }
     c.fillRect(t.p / maxP * (w - 4), h - 2 - t.clash.i / maxI * (h - 4), 2, 2);
   }
 }
 
-function loop() {
-  if (playing && !finished()) {
+function progress() { return part === 1 ? idx / codes.length : tryPos / tries.length; }
+
+const speedRange = [1.08, 1.08 ** 100];
+function advanceFrame(speed) {
+  if (!finished()) {
     // log-scaled speed: ~0.5 to ~1000 candidate checks per second
-    acc += 0.5 * Math.pow(1.08, +$('speed').value) / 60;
+    acc += 0.5 * speed / 60;
     let changed = false;
     while (acc >= 1 && !finished()) { acc -= 1; changed = tick() || changed; }
     if (changed) update();
   }
-  draw();
-  requestAnimationFrame(loop);
 }
 
 $('dataset').onchange = load;
 $('part').onchange = load;
-$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
-$('reset').onclick = restart;
 $('finish').onclick = () => { while (tick()); update(); };
-load();
-loop();
 </script>
+<!-- player -->
+<script>
+// Each puzzle defines speedRange in its own units and consumes the rate in advanceFrame.
+(() => {
+  const stage = $('stage'), play = $('play'), speed = $('speed');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let playing = !reducedMotion, frame = 0;
+  speed.value = stage.dataset.speed;
+  const [slow, fast] = speedRange;
+  function playbackRate() {
+    // Ease into a geometric ramp for fine control near the slow end.
+    const position = speed.valueAsNumber / 100;
+    return slow * (fast / slow) ** (position ** 1.25);
+  }
+
+  function render() {
+    const amount = progress();
+    const complete = amount >= 1;
+    const running = playing && !complete;
+    const label = complete ? 'Replay' : running ? 'Pause' : 'Play';
+    if (play.lastElementChild.textContent !== label) play.lastElementChild.textContent = label;
+    play.classList.toggle('running', running);
+    if (!$('answer2')) $('answer').hidden = $('answer').textContent === '-';
+    if (complete !== $('finish').disabled) {
+      $('finish').disabled = complete;
+      $('result').textContent = complete
+        ? [$('answer'), $('answer2')].filter(Boolean).map(el => el.innerText.replaceAll('\n', ' · ')).join(' · ')
+        : '';
+    }
+    $('progress').value = complete ? 1 : amount;
+    if (!running) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    } else if (!frame) {
+      frame = requestAnimationFrame(tickPlayer);
+    }
+    ctx.save();
+    draw(canvasWidth, canvasHeight);
+    ctx.restore();
+  }
+
+  function tickPlayer() {
+    frame = 0;
+    advanceFrame(playbackRate());
+    render();
+  }
+
+  function resize() {
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    const scale = Math.max(1, Number(stage.dataset.minWidth) / w, Number(stage.dataset.minHeight) / h);
+    const ratio = Math.max(scale, Math.min(devicePixelRatio, 2));
+    cv.width = Math.round(w * ratio);
+    cv.height = Math.round(h * ratio);
+    canvasWidth = Math.round(w * scale);
+    canvasHeight = Math.round(h * scale);
+    ctx.setTransform(cv.width / canvasWidth, 0, 0, cv.height / canvasHeight, 0, 0);
+    render();
+  }
+
+  play.onclick = () => {
+    if (progress() >= 1) {
+      restart();
+      playing = true;
+    } else {
+      playing = !playing;
+    }
+    render();
+  };
+  $('reset').onclick = () => {
+    restart();
+    render();
+  };
+  // A completed animation stays idle until Replay or a new input.
+  stage.addEventListener('change', event => {
+    if (event.target !== speed) render();
+  });
+  $('finish').addEventListener('click', render);
+  $('regions')?.addEventListener('click', render);
+
+  const expand = $('expand');
+  function toggleStage() {
+    const expanded = stage.classList.toggle('expanded');
+    expand.title = expanded ? 'Exit expanded view (Esc)' : 'Expand visualization';
+    expand.setAttribute('aria-label', expand.title);
+    document.querySelectorAll('nav, header, aside, .guide').forEach(el => el.inert = expanded);
+    expand.focus({preventScroll: true});
+  }
+  expand.onclick = toggleStage;
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && stage.classList.contains('expanded')) toggleStage();
+    if (event.code !== 'Space' || event.altKey || event.metaKey || event.ctrlKey ||
+        event.target.closest('select,input,button,a')) return;
+    event.preventDefault();
+    if (!event.repeat) play.click();
+  });
+
+  let canvasWidth, canvasHeight;
+  load();
+  new ResizeObserver(resize).observe(cv);
+})();
+</script>
+<!-- /player -->
 </body>
 </html>

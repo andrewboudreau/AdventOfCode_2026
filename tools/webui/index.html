@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advent of Code $year · Puzzle visualizations</title>
+<link rel="stylesheet" href="assets/gallery.css">
+<script defer src="assets/gallery.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Advent of Code <span>$year</span></h1>
+    <p>Interactive visualizations and narrated walkthroughs<br class="wide"> for every puzzle, solved in C#.</p>
+    <div class="meta">
+      <span>$star $earned / $total stars</span>
+      <a href="$repo">$github View on GitHub $external</a>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="toolbar">
+    <h2>All puzzles</h2>
+    <label class="search">$search<input type="search" aria-label="Search puzzles by day or title" placeholder="Search puzzles…" autocomplete="off"></label>
+    <div class="views" role="group" aria-label="Puzzle layout">
+      <button aria-label="Grid view" title="Grid view" aria-pressed="true" data-view="grid">$grid</button>
+      <button aria-label="List view" title="List view" aria-pressed="false" data-view="list">$list</button>
+    </div>
+  </div>
+  <div class="cards">
+$cards
+  </div>
+  <div class="empty" hidden>
+    <p>No puzzles found. Try a title or day number.</p>
+    <button>Clear search</button>
+  </div>
+</main>
+<footer class="wrap"><a href="https://adventofcode.com/$year">Advent of Code $year $external</a><a href="#">Back to top ↑</a></footer>
+<dialog aria-labelledby="video-title">
+  <div><h2 id="video-title"></h2><button aria-label="Close video" autofocus>$close</button></div>
+  <video controls playsinline></video>
+</dialog>
+</body>
+</html>

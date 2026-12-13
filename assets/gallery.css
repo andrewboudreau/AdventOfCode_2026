@@ -1,0 +1,148 @@
+* { box-sizing: border-box }
+:root { color-scheme: dark; --mint: #68efbe; --edge: #28354a; --soft: #b2bfd3 }
+body { margin: 0; background: #080f1e; color: #f5f8ff; font: 16px/1.5 "Segoe UI", system-ui, sans-serif }
+h1,h2,h3,p { margin: 0 }
+a,button { color: inherit; text-decoration: none; cursor: pointer }
+button,input { font: inherit; border: 0; background: none }
+:focus-visible, .search:focus-within { outline: 3px solid #7abaff; outline-offset: 3px }
+svg { width: 18px; height: 18px; flex: none }
+.wrap { width: min(1184px, 91%); margin: auto }
+header {
+  background: #031029;
+  position: relative;
+  isolation: isolate;
+  border-bottom: 1px solid var(--edge);
+}
+header::before {
+  content: ""; position: absolute; z-index: -1; inset: 0;
+  background: url(winter.webp) no-repeat center 56%;
+  background-size: 100% 122%;
+  width: min(100%, 1660px); margin: auto;
+}
+header .wrap { padding-block: clamp(44px, 4.5vw, 72px) }
+h1 { font-size: clamp(36px,4.3vw,64px); line-height: 1.1; letter-spacing: -.052em }
+h1 span { color: var(--mint) }
+header p { font-size: clamp(16px,1.35vw,20px); color: #ccd7e9; margin: 16px 0 23px }
+.meta,.meta span,.meta a,.toolbar,.views,.search,.heading,.stars,.actions,.actions a,footer,footer a,dialog div,button { display: flex; align-items: center }
+.meta { gap: 20px; font-size: 15px; font-weight: 600 }
+.meta span { color: #ffd469; gap: 8px; font: bold 16px Consolas, monospace }
+.meta a { gap: 8px; padding-left: 20px; border-left: 1px solid #435271 }
+.meta a svg:last-child,footer svg { width: 15px }
+.meta a:hover,h3 a:hover,footer a:hover { color: var(--mint) }
+.toolbar { gap: 14px; padding-block: 30px 22px }
+h2 { font-size: 26px; letter-spacing: -.03em }
+.search,.views { background: #0e182a; border-radius: 9px; color: #a8b6cd; border: 1px solid var(--edge); height: 42px }
+.search { gap: 10px; padding-inline: 13px; margin-left: auto; width: 254px }
+.search input { width: 100%; min-width: 0; color: white; font-size: 16px; outline: 0 }
+input::placeholder { color: #97a7c1 }
+.views { padding: 3px; gap: 3px }
+button { justify-content: center; border-radius: 6px; width: 38px; height: 34px }
+button:hover { color: white; background: #243146 }
+[aria-pressed=true] { background: #1a3b3d; color: var(--mint) }
+.cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 22px }
+article {
+  scroll-margin-top: 18px; display: flex; flex-direction: column; background: #111c2f;
+  border: 1px solid var(--edge); border-radius: 14px; overflow: hidden;
+}
+
+article:hover,article:focus-within { border-color: #4b637d }
+.cover { position: relative; aspect-ratio: 2.77; background: #0e1830; overflow: hidden }
+.cover::before {
+  content: ""; position: absolute; inset: 0;
+  background: url(puzzles.webp) no-repeat;
+  background-size: 305% 422%;
+  background-position: calc(1.2% + var(--col) * 48.8%) calc(1.7% + var(--row) * 32.2%);
+}
+.cover span {
+  position: absolute; left: 14px; top: 14px; background: #050e21e8; padding: 6px 10px;
+  font: bold 14px/1.2 Consolas, monospace; letter-spacing: .055em; text-transform: uppercase;
+  border: 1px solid #b7d5ff40; border-radius: 6px;
+}
+.summary { padding: 16px 20px 20px; flex: 1 }
+.heading,footer,dialog div { justify-content: space-between; gap: 8px }
+h3 { font-size: 21px; letter-spacing: -.025em; line-height: 1.3 }
+.stars { gap: 2px; color: #ffd05c }
+.summary p { margin-top: 7px; color: var(--soft); font-size: 15px }
+.actions { gap: 9px; padding: 0 20px 20px }
+.actions a,.empty button {
+  gap: 8px; justify-content: center; flex: 1; border-radius: 8px; height: 40px;
+  font-size: 14px; font-weight: 600; border: 1px solid #35445b; color: #e2eaf6; background: #18253a;
+}
+.actions .primary { background: var(--mint); border-color: transparent; color: #05241e; flex: 1.34 }
+.actions .primary svg { stroke-width: 2.8 }
+.actions a:hover,.empty button:hover { background: #2b3c57 }
+.actions .primary:hover { background: #97ffda }
+.cards.list { grid-template-columns: 1fr; gap: 12px }
+.list article { flex-direction: row; align-items: center }
+.list .cover { width: 180px; align-self: stretch; aspect-ratio: auto }
+.list .cover::before { inset: 0 -45% }
+.list .summary { padding: 20px }
+.list .heading { justify-content: flex-start; gap: 16px }
+.list .actions { width: 350px; padding: 0 20px 0 0 }
+footer.wrap { margin-top: 44px; border-top: 1px solid var(--edge); color: var(--soft); padding: 24px 0 36px; font-size: 14px }
+footer a { gap: 6px }
+.empty { text-align: center; padding-block: 48px }
+.empty button { width: auto; margin: 16px auto; padding: 0 18px }
+dialog { background: #111c2f; border-radius: 14px; border: 1px solid #35445b; padding: 0; width: min(960px,94%); color: white }
+dialog::backdrop { background: #010713da }
+dialog div { padding: 12px 16px }
+dialog h2 { font-size: 19px }
+video { display: block; background: black; aspect-ratio: 16/9; width: 100%; max-height: 72dvh }
+body:has(dialog[open]) { overflow: hidden }
+[hidden] { display: none }
+@media (min-width: 1500px) {
+  header::before { mask-image: linear-gradient(90deg,transparent,black 12%,black 94%,transparent) }
+}
+@media (max-width: 1140px) {
+  .actions { gap: 6px; padding: 0 14px 16px }
+  .summary { padding: 14px 14px 18px }
+  .actions a { gap: 5px }
+  .list .cover { width: 135px }
+  .list .cover::before { inset: 0 -85% }
+}
+@media (max-width: 1000px) {
+  header::before { background-position: 70% 56%; background-image: linear-gradient(90deg,#031029 0%,transparent 75%),url(winter.webp); background-size: cover, max(100%, 820px) 120% }
+  .cards { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .list .cover { width: 90px; background: none }
+  .list .cover::before { display: none }
+  .list .cover span { top: calc(50% - 15px) }
+  .list .actions { width: 310px; padding-right: 14px }
+  .list .summary p { display: none }
+}
+@media (max-width: 720px) {
+  .wide { display: none }
+  header p { max-width: 60% }
+  header::before { background-position: 67% 54%; background-image: linear-gradient(90deg,#031029 10%,#031029bb 50%,transparent 82%),url(winter.webp) }
+  .toolbar { gap: 10px; padding-block: 20px 16px }
+  h2 { font-size: 21px }
+  .search { width: 210px }
+  .cards { gap: 16px }
+  .actions a { font-size: 13px }
+  .actions svg { width: 16px }
+  .list article { flex-wrap: wrap }
+  .list .actions { width: 100%; padding: 0 14px 14px }
+  h3 { font-size: 19px }
+}
+@media (max-width: 650px) {
+  .cards { grid-template-columns: 1fr }
+  .actions a { font-size: 14px; height: 44px }
+  header .wrap { padding-block: 30px }
+  header::before {
+    background-image: linear-gradient(0deg,#031029b8,transparent 33%),linear-gradient(90deg,#031029 5%,#031029bb 50%,transparent 84%),url(winter.webp);
+    background-position: 75% 54%; background-size: cover, cover, auto 120%;
+  }
+  h1 { max-width: 66%; font-size: clamp(28px,6.8vw,36px) }
+  h1 span { display: block }
+  header p { margin: 10px 0 18px; font-size: 15px; max-width: 62% }
+  .meta { gap: 12px; font-size: 13px; text-shadow: 0 1px 4px #000 }
+  .meta a { padding-left: 12px; gap: 5px }
+  .meta span { font-size: 14px; gap: 6px }
+  .toolbar { flex-wrap: wrap }
+  .views { margin-left: auto }
+  .search { order: 1; width: 100% }
+}
+@media (max-width: 365px) {
+  .actions a { font-size: 13px }
+  .actions svg,.meta a svg:last-child { display: none }
+  h1 { max-width: 72%; font-size: 26px }
+}

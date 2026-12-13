@@ -1,16 +1,19 @@
 """
 Regenerate README.md and index.html (GitHub Pages landing page) from the
-DayXX/readme.md files.
+DayXX/readme.md files. Refresh the shared markup, CSS and controls in visualizers.
 
 Each day's readme is expected to start with "# Day N: Title" and to contain a
-"## Problem" section (its first paragraph becomes the card blurb) and an
+"## Problem" section (its first paragraph is the fallback card blurb) and an
 "## Answers" list.
 
 Usage: python tools/build_site.py
 """
-import html
+
 import re
 from pathlib import Path
+
+from webui.gallery import gallery
+from webui.visualizer import build_visualizers
 
 ROOT = Path(__file__).resolve().parents[1]
 YEAR = 2026
@@ -58,7 +61,7 @@ for d in sorted(ROOT.glob("Day[0-9][0-9]")):
     answers = re.findall(r"^- (Part \d): `([^`]+)`", section(md, "Answers"), re.M)
     days.append(dict(
         n=n, dir=d.name, title=title,
-        blurb=strip_md(first_paragraph(section(md, "Problem"))),
+        blurb=short(strip_md(first_paragraph(section(md, "Problem")))),
         viz=(d / "visualize.html").exists(),
         video=(d / "video" / f"{d.name}.mp4").exists(),
         stars=len(answers),
@@ -131,66 +134,7 @@ python Day01/video/make_video.py --preview  # 1 fps, no narration
 (ROOT / "README.md").write_text(readme, encoding="utf-8")
 
 # ---------------------------------------------------------------- index.html
-cards = []
-for x in days:
-    buttons = []
-    if x["viz"]:
-        buttons.append(f'<a href="{x["dir"]}/visualize.html">Launch Visualizer</a>')
-    video = ""
-    if x["video"]:
-        poster = f'{x["dir"]}/video/poster.jpg'
-        poster_attr = f' poster="{poster}"' if (ROOT / poster).exists() else ""
-        video = (f'\n        <video controls preload="none"{poster_attr} src="{x["dir"]}/video/{x["dir"]}.mp4">'
-                 f'</video>')
-    buttons.append(f'<a class="alt" href="{REPO}/tree/main/{x["dir"]}">Solution &amp; notes</a>')
-    cards.append(f"""      <div class="card">
-        <div class="top"><span class="tag">Day {x['n']}</span><span class="stars">{solved(x)}</span></div>
-        <h2>{html.escape(x['title'])}</h2>{video}
-        <p>{html.escape(short(x['blurb']))}</p>
-        <div class="buttons">{''.join(buttons)}</div>
-      </div>""")
-
-page = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Advent of Code {YEAR} - Visualizations</title>
-<style>
-  * {{ box-sizing: border-box; }}
-  body {{ font-family: 'Segoe UI', Tahoma, sans-serif; background: #0f0f23; color: #ccc; margin: 0; padding: 40px 20px; min-height: 100vh; }}
-  .container {{ max-width: 1100px; margin: 0 auto; }}
-  h1 {{ text-align: center; color: #00cc00; font-size: 2.5em; margin-bottom: 10px; text-shadow: 0 0 12px rgba(0,204,0,0.5); }}
-  .subtitle {{ text-align: center; color: #888; margin-bottom: 40px; }}
-  a {{ color: #66aaff; text-decoration: none; }}
-  .cards {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }}
-  .card {{ background: rgba(255,255,255,0.04); border: 1px solid #333366; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; transition: transform 0.2s, box-shadow 0.2s; }}
-  .card:hover {{ transform: translateY(-4px); box-shadow: 0 10px 30px rgba(0,0,0,0.4); }}
-  .card h2 {{ color: #ffff66; margin: 10px 0; font-size: 1.3em; font-weight: 600; }}
-  .card video {{ width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #000; margin: 0 0 14px; border: 1px solid #333366; }}
-  .card p {{ color: #aaa; margin: 0 0 18px; line-height: 1.5; flex: 1; }}
-  .tag {{ background: rgba(0,204,0,0.15); color: #00cc00; padding: 3px 10px; border-radius: 20px; font-size: 0.8em; }}
-  .top {{ display: flex; justify-content: space-between; align-items: center; }}
-  .stars {{ color: #ffff66; font-size: 0.85em; }}
-  .buttons {{ display: flex; gap: 10px; flex-wrap: wrap; }}
-  .buttons a {{ background: #1c6b1c; color: #fff; padding: 9px 16px; border-radius: 6px; font-weight: 500; }}
-  .buttons a:hover {{ background: #00cc00; color: #0f0f23; }}
-  .buttons a.alt {{ background: #2a2a55; }}
-  .buttons a.alt:hover {{ background: #ffff66; color: #0f0f23; }}
-  footer {{ text-align: center; margin-top: 50px; color: #666; font-size: 0.9em; }}
-</style>
-</head>
-<body>
-  <div class="container">
-    <h1>Advent of Code {YEAR}</h1>
-    <p class="subtitle">Every puzzle solved in C#, with an interactive visualization and a short narrated video | <a href="{REPO}">Source on GitHub</a></p>
-    <div class="cards">
-{chr(10).join(cards)}
-    </div>
-    <footer><p>Solutions in C# | <a href="https://adventofcode.com/{YEAR}">Advent of Code {YEAR}</a></p></footer>
-  </div>
-</body>
-</html>
-"""
+build_visualizers(ROOT, days, YEAR, REPO)
+page = gallery(days, YEAR, REPO)
 (ROOT / "index.html").write_text(page, encoding="utf-8")
 print(f"README.md and index.html regenerated for {len(days)} days")

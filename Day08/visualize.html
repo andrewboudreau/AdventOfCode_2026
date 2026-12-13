@@ -2,29 +2,160 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Day 8: Word Pass - Visualization</title>
+<!-- theme -->
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #0f0f23; color: #ccc; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; }
-  canvas { display: block; }
-  .panel { position: absolute; background: rgba(0,0,0,0.75); border: 1px solid #333366; border-radius: 10px; padding: 14px 16px; }
-  #info { top: 12px; left: 12px; width: 300px; }
-  #controls { bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; }
-  h3 { margin: 0 0 8px; color: #00cc00; font-weight: 600; }
-  .row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 14px; }
-  .row span:last-child { color: #fff; font-family: Consolas, monospace; }
-  button, select { background: #1c1c3a; color: #ccc; border: 1px solid #444477; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
-  button:hover { border-color: #00cc00; color: #fff; }
-  #answer { margin-top: 10px; font-family: Consolas, monospace; font-size: 22px; color: #ffff66; word-break: break-all; }
-  p.small { font-size: 13px; color: #888; margin: 6px 0 0; line-height: 1.4; }
+* { box-sizing: border-box }
+:root { color-scheme: dark; --mint: #68efbe; --gold: #ffda70; --line: #293952; --dim: #b2bfd3 }
+body { background: #080f1e; color: #f5f8ff; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; width: min(1450px,94%); margin: 0 auto 36px }
+h1,h2,p { margin: 0 }
+a { color: inherit; text-decoration: none }
+svg { flex: none; width: 18px; height: 18px }
+nav,nav a,header,.arrows,.arrows a,.settings,#controls,label,button { display: flex; align-items: center; gap: 8px }
+nav { border-bottom: 1px solid var(--line); padding: 10px 0; gap: 22px; font-weight: 600; color: var(--dim) }
+nav a { min-height: 40px }
+.home { color: var(--mint); margin-right: auto }
+nav a:hover { color: white }
+header { justify-content: space-between; padding-block: 20px }
+h1 { font-size: clamp(23px, 2.3vw, 34px); letter-spacing: -.035em; line-height: 1.22 }
+h1 span { display: inline-block; font: bold 16px Consolas, monospace; color: var(--mint); text-transform: uppercase; letter-spacing: .06em; vertical-align: middle; margin-right: 10px }
+main { display: grid; grid-template-columns: minmax(0,1fr) clamp(320px,26vw,390px); align-items: start; gap: 18px }
+aside,.content { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0,1fr) }
+.panel { background: #111c2f; border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0 }
+h2 { font-size: 17px; letter-spacing: -.015em; margin-bottom: 10px }
+.row { display: flex; justify-content: space-between; gap: 10px; padding-block: 4px; font-size: 14px; color: var(--dim) }
+.row span:last-child { font-family: Consolas, monospace; text-align: right; color: white; overflow-wrap: anywhere }
+#answer,#answer2 { font: 600 17px/1.5 Consolas, monospace; color: var(--gold); overflow-wrap: anywhere }
+#answer { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px }
+#result { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%) }
+.expanded #result:not(:empty) {
+  position: static; height: auto; width: auto; clip-path: none; color: var(--gold);
+  padding: 8px; text-align: center; font: 600 15px/1.5 Consolas, monospace; overflow-wrap: anywhere; flex: none;
+}
+.small { color: var(--dim); font-size: 14px; line-height: 1.65; margin-top: 8px }
+.small b { color: white }
+#stage { padding: 0; overflow: hidden }
+.settings,#controls { padding: 12px 16px; flex-wrap: wrap; gap: 10px }
+.settings { border-bottom: 1px solid var(--line) }
+.settings label,#controls label { font-size: 14px; color: var(--dim); font-weight: 500 }
+button,select,.arrows a,input[type=number] { background: #19283e; border: 1px solid #364864; color: #f5f8ff; border-radius: 8px; padding: 0 13px; height: 40px; font: 600 14px "Segoe UI", system-ui, sans-serif; cursor: pointer; justify-content: center }
+select { padding: 0 7px; min-width: 0; text-overflow: ellipsis }
+button:hover:not(:disabled),select:hover,.arrows a:hover { background: #263c56; border-color: #6e85a1 }
+button:disabled { opacity: .55; cursor: default }
+:focus-visible { outline: 3px solid #82baff; outline-offset: 2px }
+#expand,.arrows a { width: 40px; padding: 0 }
+#expand,#controls label { margin-left: auto }
+#c { width: 100%; display: block; height: clamp(380px,calc(100svh - 322px),840px); background: #090f20 }
+progress { display: block; appearance: none; width: 100%; height: 5px; border: 0; background: #28374d; color: var(--mint) }
+progress::-webkit-progress-bar { background: #28374d }
+progress::-webkit-progress-value { background: var(--mint) }
+progress::-moz-progress-bar { background: var(--mint) }
+#play { width: 104px; background: var(--mint); color: #05241e; border-color: transparent }
+#play:hover { background: #9cffdb }
+#play.running svg:first-child,#play:not(.running) svg:nth-child(2) { display: none }
+#speed { width: clamp(90px,10vw,160px); height: 32px; margin: 0; accent-color: var(--mint); cursor: pointer }
+body:has(.expanded) { overflow: hidden }
+#stage.expanded { position: fixed; inset: 0; z-index: 2; border-radius: 0; display: flex; flex-direction: column; overflow: auto }
+.expanded #c { flex: 1; min-height: 160px; height: 0 }
+.expanded #expand { background: #25514e; color: var(--mint) }
+.expanded progress { flex: none }
+@media(max-width: 1030px) {
+  main { grid-template-columns: minmax(0,1fr) 300px; gap: 12px }
+  .panel { padding: 14px }
+  .settings,#controls { padding: 10px; gap: 8px }
+  button { padding: 0 10px; gap: 6px }
+}
+@media(max-width: 920px) {
+  main { grid-template-columns: 100% }
+  .content { display: contents }
+  .guide { grid-row: 3 }
+  aside:has(> :nth-child(2)) { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #c { height: clamp(360px,56svh,640px) }
+}
+@media(max-width: 650px) {
+  body { width: 94% }
+  nav { gap: 14px; font-size: 14px; padding-block: 6px }
+  nav a { gap: 5px }
+  nav svg { width: 16px }
+  header { padding-block: 14px }
+  h1 span { display: block; font-size: 14px; margin: 0 0 3px }
+  aside:has(> :nth-child(2)) { grid-template-columns: 100%; gap: 12px }
+  select { flex: 1; width: 0; height: 44px }
+  #part { flex: 1.25 }
+  #part.detailed { order: 1; flex: 1 0 100% }
+  #expand { flex: none }
+  .settings label { order: 1; width: 100% }
+  #c { height: clamp(300px,85vw,430px) }
+  #controls button { flex: 1; padding: 0; height: 44px; font-size: 13px }
+  #controls #finish { flex: 1.25 }
+  #controls label { width: 100%; gap: 14px }
+  #speed { flex: 1 }
+  #controls { padding-bottom: 6px }
+}
+@media(max-width: 380px) {
+  nav svg:not(.home svg),#controls button:not(#play) svg { display: none }
+  nav { gap: 10px }
+  h1 { font-size: 20px }
+  .arrows { gap: 4px }
+  #controls,.settings { gap: 6px; padding-inline: 7px }
+}
+</style>
+<!-- /theme -->
+<style>
   .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
-  a { color: #66aaff; }
+  #p2chain { white-space: pre-wrap; overflow-wrap: anywhere }
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="info" class="panel">
-  <h3>Day 8: Word Pass</h3>
+<!-- navigation -->
+<nav>
+  <a class="home" href="../index.html#Day08"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z"/></svg> All days</a>
+  <a href="https://adventofcode.com/2026/day/8">Puzzle <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M7 6H18V17"/></svg></a>
+  <a href="video/Day08.mp4"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM10 8l6 4-6 4Z"/></svg> Video</a>
+  <a href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day08" title="Solution and notes"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg> Code</a>
+</nav>
+<header>
+  <h1><span>Day 08</span> Word Pass</h1>
+  <div class="arrows"><a href="../Day07/visualize.html" title="Previous day · Lava Flows" aria-label="Previous day · Lava Flows"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a><a href="../Day09/visualize.html" title="Next day · Peaceful Parlor" aria-label="Next day · Peaceful Parlor"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></a></div>
+</header>
+<!-- /navigation -->
+<main>
+<div class="content">
+<section id="stage" class="panel" aria-label="Visualization" data-speed="58" data-min-width="500" data-min-height="400">
+<div class="settings">
+  <select id="dataset" aria-label="Input data"><option value="problem">Puzzle input</option><option value="sample">Example</option></select>
+  <select id="part" aria-label="Puzzle part"><option value="1">Part 1</option><option value="2">Part 2</option></select>
+<!-- expand -->
+<button id="expand" aria-label="Expand visualization" title="Expand visualization"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+<!-- /expand -->
+</div>
+<canvas id="c" role="img" aria-label="Password letters" aria-describedby="guide"></canvas>
+<!-- playback -->
+<div id="result" role="status"></div>
+<progress id="progress" max="1" value="0" aria-label="Visualization progress"></progress>
+<div id="controls">
+  <button id="play" aria-keyshortcuts="Space"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l13 8-13 8Z"/></svg><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6ZM14 4h4v16h-4Z"/></svg><span>Play</span></button>
+  <button id="reset"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 2 8"/></svg> Restart</button>
+  <button id="finish"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5l11 7-11 7ZM19 5v14"/></svg> Skip to end</button>
+  <label>Speed <input type="range" id="speed" min="0" max="100"></label>
+</div>
+<!-- /playback -->
+</section>
+<section class="panel guide" id="guide">
+  <h2>How it works</h2>
+  <p class="small" id="p2help" style="display:none"><b>Part 2:</b> the password now starts 100,000,000,000,000 letters later.
+    Instead of building the string, each letter is traced back: find the step that wrote it, and jump to the letter it was
+    copied from. The axis is logarithmic; each arc is one jump, and the chain ends inside the seed (blue).</p>
+  <p class="small">On step N the N letters starting at letter N (<span class="key" style="background:#ffda70"></span>gold)
+    are copied in reverse onto the end of the string (<span class="key" style="background:#42dc9f"></span>green).
+    The dashed <span class="key" style="background:#66aaff"></span>blue box is where the password lives; once the string
+    reaches it, the password can be read off.</p>
+</section>
+</div>
+<aside>
+<section id="info" class="panel">
+  <h2>Run details</h2>
   <div class="row"><span>Seed</span><span id="seed">-</span></div>
   <div id="p1info">
   <div class="row"><span>Step</span><span id="step">0</span></div>
@@ -36,26 +167,14 @@
   <div class="row"><span>Letter</span><span id="p2letter">-</span></div>
   <div class="row"><span>Position</span><span id="p2pos">-</span></div>
   <div class="row"><span>Hop</span><span id="p2hop">-</span></div>
-  <div id="p2chain" style="font-family:Consolas,monospace;font-size:13px;color:#ccc;margin-top:6px;white-space:pre"></div>
+  <div id="p2chain" style="font-family:Consolas,monospace;font-size:13px;color:#ccc;margin-top:6px;white-space:pre-wrap"></div>
   </div>
   <div id="answer">-</div>
-  <p class="small" id="p2help" style="display:none"><b>Part 2:</b> the password now starts 100,000,000,000,000 letters later.
-    Instead of building the string, each letter is traced back: find the step that wrote it, and jump to the letter it was
-    copied from. The axis is logarithmic; each arc is one jump, and the chain ends inside the seed (blue).</p>
-  <p class="small">On step N the N letters starting at letter N (<span class="key" style="background:#ffff66"></span>gold)
-    are copied in reverse onto the end of the string (<span class="key" style="background:#00cc00"></span>green).
-    The dashed <span class="key" style="background:#66aaff"></span>blue box is where the password lives; once the string
-    reaches it, the password can be read off.
-    <br><a href="https://adventofcode.com/2026/day/8">Puzzle</a> · <a href="../index.html">All days</a></p>
-</div>
-<div id="controls" class="panel">
-  <select id="dataset"><option value="problem">Puzzle input</option><option value="sample">Example</option></select>
-  <select id="part"><option value="1">Part 1</option><option value="2">Part 2</option></select>
-  <button id="play">Pause</button>
-  <button id="reset">Restart</button>
-  <button id="finish">Skip to end</button>
-  <label>Speed <input type="range" id="speed" min="1" max="100" value="20"></label>
-</div>
+</section>
+
+</aside>
+</main>
+
 <script type="text/plain" id="input-sample">Seed: abcde
 Password start: 60
 Password length: 8
@@ -69,7 +188,7 @@ const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
 // Simulation state. `full` is the completely grown string (precomputed); `len[k]` is the length after k steps.
 let seed = '', start = 1, plen = 1, full = '', lens = [], totalSteps = 0;
-let step = 0, t = 0, playing = true;
+let step = 0, t = 0;
 
 function parse(raw) {
   const get = label => (raw.split(/\r?\n/).find(l => l.startsWith(label)) || '').split(':')[1].trim();
@@ -130,12 +249,12 @@ function update2() {
   $('answer').textContent = fin ? 'Part 2: ' + pw2() : '-';
 }
 function draw2(W, H) {
-  const x0 = 360, x1 = W - 50, ay = Math.floor(H * 0.55);
+  const x0 = 28, x1 = W - 28, ay = Math.floor(H * 0.5);
   const maxP = start + SHIFT + plen, lg = Math.log10(maxP + 1);
   const X = p => x0 + Math.log10(p + 1) / lg * (x1 - x0);
   // axis with decade ticks
-  ctx.strokeStyle = '#444477'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, ay); ctx.lineTo(x1, ay); ctx.stroke();
-  ctx.fillStyle = '#777799'; ctx.font = '12px Consolas, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.strokeStyle = '#475b78'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, ay); ctx.lineTo(x1, ay); ctx.stroke();
+  ctx.fillStyle = '#a4b6cf'; ctx.font = '12px Consolas, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   for (let e = 0; e <= Math.floor(lg); e++) {
     const x = X(Math.pow(10, e) - 1);
     ctx.beginPath(); ctx.moveTo(x, ay - 4); ctx.lineTo(x, ay + 4); ctx.stroke();
@@ -162,23 +281,23 @@ function draw2(W, H) {
     for (let h = 0; h + 1 < c.length && h <= hi; h++) {
       const f = h < hi ? 1 : Math.min(1, t2);
       if (h === hi && f <= 0) break;
-      arc(c[h].p, c[h + 1].p, f, '#ffff66', 2);
+      arc(c[h].p, c[h + 1].p, f, '#ffda70', 2);
     }
     for (let h = 0; h <= Math.min(hi, c.length - 1); h++) {
-      ctx.fillStyle = h === c.length - 1 ? '#66aaff' : '#ffff66';
+      ctx.fillStyle = h === c.length - 1 ? '#66aaff' : '#ffda70';
       ctx.beginPath(); ctx.arc(X(c[h].p), ay, 5, 0, 7); ctx.fill();
     }
   }
   // password boxes
-  const bw = Math.min(46, (x1 - x0) / plen - 6), by = H - 170, bx0 = (x0 + x1) / 2 - plen * (bw + 6) / 2;
+  const bw = Math.min(46, (x1 - x0) / plen - 6), by = H - 72, bx0 = (x0 + x1) / 2 - plen * (bw + 6) / 2;
   ctx.font = `${Math.floor(bw * 0.6)}px Consolas, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (let k = 0; k < plen; k++) {
     const x = bx0 + k * (bw + 6), got = k < li;
-    ctx.fillStyle = got ? '#ffff66' : k === li ? '#2a2a5a' : '#1c1c3a';
+    ctx.fillStyle = got ? '#ffda70' : k === li ? '#2a2a5a' : '#1b2b44';
     ctx.fillRect(x, by, bw, bw);
-    if (got) { ctx.fillStyle = '#0f0f23'; ctx.fillText(pw2()[k], x + bw / 2, by + bw / 2 + 1); }
+    if (got) { ctx.fillStyle = '#090f20'; ctx.fillText(pw2()[k], x + bw / 2, by + bw / 2 + 1); }
   }
-  ctx.fillStyle = '#777799'; ctx.font = '13px Consolas, monospace'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#a4b6cf'; ctx.font = '13px Consolas, monospace'; ctx.textBaseline = 'alphabetic';
   ctx.fillText(`password = letters ${(start + SHIFT).toLocaleString()} .. ${(start + SHIFT + plen - 1).toLocaleString()}`,
     (x0 + x1) / 2, by - 12);
 }
@@ -194,9 +313,9 @@ function update() {
   $('answer').textContent = done() ? 'Part 1: ' + full.substr(start - 1, plen) : '-';
 }
 
-// Layout: the string is drawn as rows of letter cells, wrapping to fit the area right of the info panel.
+// Layout: the string is drawn as rows of letter cells, wrapping to fit the area inside the canvas.
 function layout(W, H) {
-  const x0 = 340, y0 = 30, x1 = W - 30, y1 = H - 90;
+  const x0 = 18, y0 = 36, x1 = W - 18, y1 = H - 46;
   const N = full.length, aw = x1 - x0, ah = y1 - y0;
   let s = 44;
   while (s > 4) {
@@ -221,9 +340,8 @@ function drawCell(L, i, ch, fill, txt, alpha = 1) {
   ctx.globalAlpha = 1;
 }
 
-function draw() {
-  const W = cv.width = innerWidth, H = cv.height = innerHeight;
-  ctx.fillStyle = '#0f0f23'; ctx.fillRect(0, 0, W, H);
+function draw(W, H) {
+  ctx.fillStyle = '#090f20'; ctx.fillRect(0, 0, W, H);
   if (!full) return;
   if (part() === 2) { draw2(W, H); return; }
   const L = layout(W, H);
@@ -236,8 +354,8 @@ function draw() {
   // Existing letters.
   for (let i = 0; i < cur; i++) {
     let fill = i < seed.length ? '#2a2a5a' : '#1c3a1c', txt = '#ccc';
-    if (!fin && i >= src0 && i <= src1) { fill = '#ffff66'; txt = '#0f0f23'; }
-    if (fin && i >= p0 && i <= p1) { fill = '#ffff66'; txt = '#0f0f23'; }
+    if (!fin && i >= src0 && i <= src1) { fill = '#ffda70'; txt = '#090f20'; }
+    if (fin && i >= p0 && i <= p1) { fill = '#ffda70'; txt = '#090f20'; }
     drawCell(L, i, full[i], fill, txt);
   }
   // Letters being appended on this step: each flies from its source cell to its new cell, in reverse order.
@@ -248,12 +366,12 @@ function draw() {
       const si = src1 - j, di = cur + j;
       const [sx, sy] = cellXY(L, si), [dx, dy] = cellXY(L, di);
       const e = a * a * (3 - 2 * a);
-      if (a >= 1) { drawCell(L, di, full[di], '#00cc00', '#0f0f23'); continue; }
+      if (a >= 1) { drawCell(L, di, full[di], '#42dc9f', '#090f20'); continue; }
       const x = sx + (dx - sx) * e, y = sy + (dy - sy) * e - Math.sin(e * Math.PI) * L.s * 2;
       const g = L.s > 8 ? 2 : 1;
-      ctx.fillStyle = '#00cc00'; ctx.fillRect(x, y, L.s - g, L.s - g);
+      ctx.fillStyle = '#42dc9f'; ctx.fillRect(x, y, L.s - g, L.s - g);
       if (L.s >= 11) {
-        ctx.fillStyle = '#0f0f23'; ctx.font = `${Math.floor(L.s * 0.62)}px Consolas, monospace`;
+        ctx.fillStyle = '#090f20'; ctx.font = `${Math.floor(L.s * 0.62)}px Consolas, monospace`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(full[di], x + (L.s - g) / 2, y + (L.s - g) / 2 + 1);
       }
@@ -268,34 +386,134 @@ function draw() {
   ctx.setLineDash([]);
   // Label under the drawing.
   const [, ly] = cellXY(L, full.length - 1);
-  ctx.fillStyle = '#777799'; ctx.font = '13px Consolas, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#a4b6cf'; ctx.font = '13px Consolas, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillText(fin ? `password = letters ${start}..${start + plen - 1}: ${full.substr(p0, plen)}`
                    : `step ${n}: copy letters ${n}..${2 * n - 1}, reversed, onto the end`, L.x0, ly + L.s + 22);
 }
 
-function loop() {
-  if (playing && part() === 2 && !done2()) {
-    t2 += +$('speed').value / 400;
+function progress() { return part() === 2 ? li / plen : step / totalSteps; }
+
+const speedRange = [1, 100];
+function advanceFrame(speed) {
+  if (part() === 2 && !done2()) {
+    t2 += speed / 400;
     if (t2 >= 1) {
       t2 = 0; hi++;
       if (hi >= chains[li].length - 1) { hi = 0; li++; }
       update();
     }
-  } else if (playing && part() === 1 && !done()) {
+  } else if (part() === 1 && !done()) {
     // Each step takes a bit longer for long copies, but scales with the speed slider.
-    t += (+$('speed').value / 400) * (6 / Math.max(6, Math.sqrt(step + 1) * 2.5));
+    t += speed / 400 * (6 / Math.max(6, Math.sqrt(step + 1) * 2.5));
     if (t >= 1) { t = 0; step++; update(); }
   }
-  draw();
-  requestAnimationFrame(loop);
 }
 $('dataset').onchange = load;
-$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
-$('reset').onclick = restart;
 $('finish').onclick = () => { step = totalSteps; t = 0; li = plen; hi = 0; update(); };
 $('part').onchange = restart;
-load();
-loop();
 </script>
+<!-- player -->
+<script>
+// Each puzzle defines speedRange in its own units and consumes the rate in advanceFrame.
+(() => {
+  const stage = $('stage'), play = $('play'), speed = $('speed');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let playing = !reducedMotion, frame = 0;
+  speed.value = stage.dataset.speed;
+  const [slow, fast] = speedRange;
+  function playbackRate() {
+    // Ease into a geometric ramp for fine control near the slow end.
+    const position = speed.valueAsNumber / 100;
+    return slow * (fast / slow) ** (position ** 1.25);
+  }
+
+  function render() {
+    const amount = progress();
+    const complete = amount >= 1;
+    const running = playing && !complete;
+    const label = complete ? 'Replay' : running ? 'Pause' : 'Play';
+    if (play.lastElementChild.textContent !== label) play.lastElementChild.textContent = label;
+    play.classList.toggle('running', running);
+    if (!$('answer2')) $('answer').hidden = $('answer').textContent === '-';
+    if (complete !== $('finish').disabled) {
+      $('finish').disabled = complete;
+      $('result').textContent = complete
+        ? [$('answer'), $('answer2')].filter(Boolean).map(el => el.innerText.replaceAll('\n', ' · ')).join(' · ')
+        : '';
+    }
+    $('progress').value = complete ? 1 : amount;
+    if (!running) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    } else if (!frame) {
+      frame = requestAnimationFrame(tickPlayer);
+    }
+    ctx.save();
+    draw(canvasWidth, canvasHeight);
+    ctx.restore();
+  }
+
+  function tickPlayer() {
+    frame = 0;
+    advanceFrame(playbackRate());
+    render();
+  }
+
+  function resize() {
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    const scale = Math.max(1, Number(stage.dataset.minWidth) / w, Number(stage.dataset.minHeight) / h);
+    const ratio = Math.max(scale, Math.min(devicePixelRatio, 2));
+    cv.width = Math.round(w * ratio);
+    cv.height = Math.round(h * ratio);
+    canvasWidth = Math.round(w * scale);
+    canvasHeight = Math.round(h * scale);
+    ctx.setTransform(cv.width / canvasWidth, 0, 0, cv.height / canvasHeight, 0, 0);
+    render();
+  }
+
+  play.onclick = () => {
+    if (progress() >= 1) {
+      restart();
+      playing = true;
+    } else {
+      playing = !playing;
+    }
+    render();
+  };
+  $('reset').onclick = () => {
+    restart();
+    render();
+  };
+  // A completed animation stays idle until Replay or a new input.
+  stage.addEventListener('change', event => {
+    if (event.target !== speed) render();
+  });
+  $('finish').addEventListener('click', render);
+  $('regions')?.addEventListener('click', render);
+
+  const expand = $('expand');
+  function toggleStage() {
+    const expanded = stage.classList.toggle('expanded');
+    expand.title = expanded ? 'Exit expanded view (Esc)' : 'Expand visualization';
+    expand.setAttribute('aria-label', expand.title);
+    document.querySelectorAll('nav, header, aside, .guide').forEach(el => el.inert = expanded);
+    expand.focus({preventScroll: true});
+  }
+  expand.onclick = toggleStage;
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && stage.classList.contains('expanded')) toggleStage();
+    if (event.code !== 'Space' || event.altKey || event.metaKey || event.ctrlKey ||
+        event.target.closest('select,input,button,a')) return;
+    event.preventDefault();
+    if (!event.repeat) play.click();
+  });
+
+  let canvasWidth, canvasHeight;
+  load();
+  new ResizeObserver(resize).observe(cv);
+})();
+</script>
+<!-- /player -->
 </body>
 </html>
