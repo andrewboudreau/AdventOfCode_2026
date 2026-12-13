@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 11: Sprawling Warehouse - Visualization</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0f0f23; color: #ccc; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  .panel { position: absolute; background: rgba(0,0,0,0.75); border: 1px solid #333366; border-radius: 10px; padding: 14px 16px; }
+  #info { top: 12px; left: 12px; width: 300px; }
+  #board { top: 12px; right: 12px; width: 500px; bottom: 76px; display: flex; flex-direction: column; }
+  #controls { bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; white-space: nowrap; }
+  h3 { margin: 0 0 8px; color: #00cc00; font-weight: 600; }
+  h4 { margin: 0 0 8px; color: #ffff66; font-weight: 600; }
+  .row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 14px; }
+  .row span:last-child { color: #fff; font-family: Consolas, monospace; }
+  #listing { overflow: hidden; flex: 1; position: relative; }
+  .ins { font-family: Consolas, monospace; font-size: 12px; padding: 1px 6px; border-radius: 4px; white-space: pre; color: #888; display: flex; gap: 8px; }
+  .ins .n { color: #555577; width: 30px; text-align: right; flex: none; }
+  .ins .acc { margin-left: auto; color: #555577; }
+  .ins.fired { color: #00cc00; }
+  .ins.fired .acc { color: #99dd99; }
+  .ins.skipped { color: #555577; text-decoration: line-through; text-decoration-color: rgba(255,90,90,0.5); }
+  .ins.cur { background: rgba(255,255,102,0.15); color: #ffff66; text-decoration: none; }
+  button, select, input[type=number] { background: #1c1c3a; color: #ccc; border: 1px solid #444477; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  input[type=number] { width: 110px; cursor: text; }
+  button:hover { border-color: #00cc00; color: #fff; }
+  #accv { margin-top: 6px; font-family: Consolas, monospace; font-size: 24px; color: #fff; word-break: break-all; }
+  #answer { margin-top: 10px; font-family: Consolas, monospace; font-size: 22px; color: #ffff66; }
+  p.small { font-size: 13px; color: #888; margin: 6px 0 0; line-height: 1.4; }
+  a { color: #66aaff; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="info" class="panel">
+  <h3>Day 11: Sprawling Warehouse</h3>
+  <div class="row"><span>Instruction</span><span id="pc">-</span></div>
+  <div class="row"><span id="lab1">Fired / skipped</span><span id="fs">0 / 0</span></div>
+  <div class="row"><span id="lab2">Last condition</span><span id="cond">-</span></div>
+  <div class="row"><span id="lab3">Accumulator</span><span></span></div>
+  <div id="accv">-</div>
+  <div id="answer">-</div>
+  <p class="small" id="explain"></p>
+  <p class="small"><a href="https://adventofcode.com/2026/day/11">Puzzle</a> · <a href="../index.html">All days</a></p>
+</div>
+
+<div id="board" class="panel">
+  <h4>Program</h4>
+  <div id="listing"></div>
+</div>
+
+<div id="controls" class="panel">
+  <select id="dataset"><option value="problem">Puzzle input</option><option value="sample">Example</option></select>
+  <select id="part"><option value="1">Part 1: run item</option><option value="2">Part 2: count inputs</option></select>
+  <label>Item <input type="number" id="item" value="2026"></label>
+  <button id="play">Pause</button>
+  <button id="reset">Restart</button>
+  <button id="finish">Skip to end</button>
+  <label>Speed <input type="range" id="speed" min="1" max="100" value="35"></label>
+</div>
+
+<script type="text/plain" id="input-sample">acc = acc + 48 if acc < 460
+acc = 1538 - acc
+acc = 2109 - acc if acc > 1055
+acc = acc + 513
+acc = acc + -8 if acc > 1554
+acc = 3937 - acc
+acc = 4773 - acc if acc > 2385
+acc = acc + 1 if acc > 2380
+acc = 4765 - acc if acc < 2382
+acc = acc + -1 if acc < 2384
+acc = 4769 - acc if acc < 2385
+acc = acc + -359
+</script>
+<script type="text/plain" id="input-problem">acc = acc + 605781007
+acc = -108799041793420 - acc if acc < -54605609425725
+acc = -4814246058094 - acc
+acc = acc + 8143220113238 if acc > 17114527700334
+acc = acc + -10353770765605 if acc < -29083487405540
+acc = acc + -846
+acc = acc + 61219151251041 if acc < -3475211322659
+acc = acc + -2368458772037 if acc < 11770924132246
+acc = 51825895767634 - acc
+acc = acc + 4734329168750 if acc > 42024602405743
+acc = 56560224936640 - acc
+acc = 56560224936013 - acc if acc > 28314422295420
+acc = acc + -2046828033998 if acc < 11478083045695
+acc = acc + 689
+acc = acc + -722803286983 if acc < 8661932125161
+acc = 19939454827063 - acc
+acc = acc + -1075610855355 if acc < 13707999458494
+acc = 18863843971264 - acc if acc > 9471908545976
+acc = -20612943656 - acc if acc > -33382711896
+acc = -9310382325864 - acc
+acc = acc + 996220115548 if acc > -9263907529733
+acc = acc + -669948819301 if acc < -8948416318551
+acc = -8881076528316 - acc
+acc = acc + 5417771390302 if acc < -4430579797946
+acc = acc + -205341259855 if acc < -3142086279059
+acc = acc + 552519287278 if acc > 949745320623
+acc = -3564106060221 - acc
+acc = acc + -560
+acc = acc + 2838288333850 if acc < -1783378709178
+acc = -725817728389 - acc
+acc = -725817728557 - acc if acc < -360834384150
+acc = 701130085321 - acc if acc > 347769594501
+acc = acc + 40355087938 if acc > 27437457386
+acc = 33093696467 - acc
+acc = acc + -38375712581 if acc < 294925227716
+acc = acc + -391289681739 if acc > -2494129792
+acc = acc + 931
+acc = -396571694887 - acc
+acc = acc + -24926186639 if acc < -5040411493
+acc = acc + 25889022218 if acc > -352957920689
+acc = -403124240408 - acc if acc < -201076473622
+acc = -187245001926 - acc
+acc = acc + -9223441854 if acc < -36611087005
+acc = -196468444731 - acc if acc < -97767229048
+acc = -83630823651 - acc
+acc = acc + -539
+acc = acc + -3291432322 if acc < -52756911511
+acc = acc + -372
+acc = -86922256837 - acc if acc < -43438646997
+acc = acc + -352827606 if acc < -17895012581
+acc = -30126288996 - acc if acc < -15020452823
+acc = -1622055640 - acc if acc > -841797196
+acc = acc + 991803176 if acc > -8230260685
+acc = -14849808125 - acc
+acc = acc + -253631464 if acc < -1351127185
+acc = acc + 197447846 if acc > 105475279
+acc = acc + -593
+acc = -14946849518 - acc if acc < -7503272259
+acc = acc + 46175830 if acc > -6266763299
+acc = acc + -234
+acc = -7068820607 - acc if acc < -3517649685
+acc = -3195710041 - acc
+acc = -3195710877 - acc if acc < -1599120293
+acc = acc + 849
+acc = acc + -38121346 if acc < -282272115
+acc = acc + -151
+acc = acc + 961436650 if acc < -660234497
+acc = acc + 484706264 if acc < -177779123
+acc = acc + 30197323 if acc > -6655074
+acc = acc + -348
+acc = acc + -258083631 if acc > 79174303
+acc = -100992542 - acc
+acc = acc + -20495124 if acc < -159282100
+acc = acc + 140409164 if acc < -61164036
+acc = acc + 15018435 if acc > -32158170
+acc = acc + -78269410 if acc > 16939884
+acc = acc + -6827490 if acc < -36045363
+acc = acc + -69
+acc = -51156561 - acc if acc < -25578280
+acc = -8474799 - acc
+acc = -8475315 - acc if acc < -4237657
+acc = acc + -1251009 if acc < 4203765
+acc = 11615303 - acc
+acc = acc + -11259016 if acc > 5809830
+acc = acc + -61842 if acc < 4276135
+acc = acc + 108593 if acc > -989374
+acc = acc + -236
+acc = acc + -746255 if acc < 5953311
+acc = acc + 995244 if acc > -2965843
+acc = -12089 - acc if acc < -6044
+acc = acc + -3127286 if acc > 3138584
+acc = acc + -1575518 if acc > 1580021
+acc = acc + -789933 if acc > 784124
+acc = acc + -194
+acc = acc + 17751 if acc > 575509
+acc = 803990 - acc
+acc = acc + -2577 if acc < 709743
+acc = acc + -11
+acc = 802377 - acc if acc > 401188
+acc = acc + 13261 if acc > 352372
+acc = acc + -210609 if acc > 203544
+acc = 195126 - acc
+acc = acc + 21492 if acc > 202966
+acc = 198277 - acc
+acc = acc + -107617 if acc > 99054
+acc = acc + -2827 if acc < 30132
+acc = 87833 - acc
+acc = acc + 10957 if acc > -11542
+acc = acc + -7241 if acc < 27620
+acc = 93402 - acc
+acc = 94343 - acc if acc > 47171
+acc = acc + -1560 if acc < -14537
+acc = acc + 524
+acc = acc + -32768 if acc > 14927
+acc = -3068 - acc
+acc = acc + 951
+acc = -448 - acc
+acc = acc + -47
+acc = acc + 16384 if acc < 166
+acc = 15939 - acc
+acc = acc + -853
+acc = acc + -8192 if acc > 6728
+acc = 6010 - acc
+acc = acc + 564
+acc = 8047 - acc
+acc = acc + -4096 if acc > 4105
+acc = acc + -835
+acc = 3324 - acc
+acc = 4203 - acc if acc < 2102
+acc = 6251 - acc if acc > 3125
+acc = 5227 - acc if acc > 2613
+acc = acc + -256 if acc > 2357
+acc = acc + 171
+acc = 4489 - acc
+acc = acc + 840
+acc = acc + -128 if acc > 2928
+acc = acc + 64 if acc < 2865
+acc = 5455 - acc
+acc = acc + 373
+acc = 6421 - acc
+acc = acc + 32 if acc < 3490
+acc = acc + 323
+acc = 8487 - acc
+acc = acc + -312
+acc = 7917 - acc
+acc = acc + 405
+acc = 7951 - acc if acc < 3976
+acc = 8714 - acc
+acc = acc + -969
+acc = 7529 - acc
+acc = 7535 - acc if acc < 3768
+acc = acc + -967
+acc = 4966 - acc
+acc = acc + -113
+acc = 4097 - acc if acc < 2049
+acc = 4437 - acc
+acc = acc + 21
+acc = 4815 - acc if acc > 2407
+acc = 4865 - acc
+acc = acc + -318
+acc = 3673 - acc
+acc = acc + 296
+acc = acc + 1 if acc < 1829
+acc = 2937 - acc
+acc = acc + 918
+</script>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const RE = /^acc = (?:acc \+ (-?\d+)|(-?\d+) - acc)(?: if acc ([<>]) (-?\d+))?$/;
+
+let prog = [], trace = [], hists = [], playing = true, pos = 0, frac = 0, part = 1;
+// Part 2: hists[i] = histogram after i instructions, as disjoint [lo, hi, count] (BigInt) ranges:
+// every accumulator value in [lo, hi] is reached by exactly `count` starting values.
+const INF = 10n ** 30n, HUGE = 10n ** 40n;   // stand-ins for infinity (HUGE > any drifted INF)
+const cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+function histStep(segs, ins) {
+  const [fl, fh] = ins.cond === '<' ? [-HUGE, ins.y - 1n] : ins.cond === '>' ? [ins.y + 1n, HUGE] : [-HUGE, HUGE];
+  const delta = new Map(), add = (lo, hi, c) => {
+    if (lo > hi) return;
+    delta.set(lo, (delta.get(lo) || 0n) + c); delta.set(hi + 1n, (delta.get(hi + 1n) || 0n) - c);
+  };
+  for (const [lo, hi, c] of segs) {
+    const a = lo > fl ? lo : fl, b = hi < fh ? hi : fh;
+    if (a <= b) ins.op === 'add' ? add(a + ins.x, b + ins.x, c) : add(ins.x - b, ins.x - a, c);
+    if (lo < fl) add(lo, hi < fl - 1n ? hi : fl - 1n, c);
+    if (hi > fh) add(lo > fh + 1n ? lo : fh + 1n, hi, c);
+  }
+  const keys = [...delta.keys()].sort(cmp), out = [];
+  let cur = 0n;
+  for (let i = 0; i + 1 < keys.length; i++) {
+    cur += delta.get(keys[i]);
+    if (cur === 0n) continue;
+    const last = out[out.length - 1];
+    if (last && last[2] === cur && last[1] === keys[i] - 1n) last[1] = keys[i + 1] - 1n;
+    else out.push([keys[i], keys[i + 1] - 1n, cur]);
+  }
+  return out;
+}
+const countAt = (segs, v) => segs.reduce((n, [lo, hi, c]) => lo <= v && v <= hi ? n + c : n, 0n);
+// trace[i] = { before, after, fired } ; pos = number of instructions executed
+
+function parse(raw) {
+  return raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(text => {
+    const m = text.match(RE);
+    if (!m) throw new Error('bad line: ' + text);
+    return {
+      text,
+      op: m[1] !== undefined ? 'add' : 'sub',
+      x: BigInt(m[1] !== undefined ? m[1] : m[2]),
+      cond: m[3] || null,
+      y: m[4] !== undefined ? BigInt(m[4]) : 0n,
+    };
+  });
+}
+const applies = (ins, a) => ins.cond === '<' ? a < ins.y : ins.cond === '>' ? a > ins.y : true;
+const exec = (ins, a) => !applies(ins, a) ? a : ins.op === 'add' ? a + ins.x : ins.x - a;
+
+function load() {
+  prog = parse($('input-' + $('dataset').value).textContent);
+  let start;
+  try { start = BigInt($('item').value || '2026'); } catch { start = 2026n; }
+  trace = [];
+  let a = start;
+  for (const ins of prog) {
+    const after = exec(ins, a);
+    trace.push({ before: a, after, fired: applies(ins, a) });
+    a = after;
+  }
+  trace.start = start;
+  hists = [[[-INF, INF, 1n]]];
+  for (const ins of prog) hists.push(histStep(hists[hists.length - 1], ins));
+  $('listing').innerHTML = prog.map((ins, i) =>
+    `<div class="ins" id="ins${i}"><span class="n">${i + 1}</span><span>${ins.text}</span><span class="acc"></span></div>`).join('');
+  restart();
+}
+function restart() { pos = 0; frac = 0; update(); }
+
+const fmt = v => v.toLocaleString('en-US');
+// short form for the listing column: exact below 10 million, otherwise 3 significant digits
+const short = v => (v < 0n ? -v : v) < 10000000n ? fmt(v) : Number(v).toExponential(2).replace('e+', 'e');
+
+function update() {
+  if (!prog.length) return;
+  if (part === 2) return update2();
+  $('explain').innerHTML = 'Part 1: the chart plots the accumulator after every instruction on a symmetric log scale (values swing between about ±10<sup>14</sup> and a few thousand). For a guarded instruction the dashed line is its threshold: green when the condition holds and the instruction fires, red when it is skipped.';
+  $('lab1').textContent = 'Fired / skipped'; $('lab2').textContent = 'Last condition'; $('lab3').textContent = 'Accumulator';
+  const n = prog.length;
+  const acc = pos ? trace[pos - 1].after : trace.start;
+  $('pc').textContent = pos < n ? `${pos + 1} / ${n}` : `done (${n})`;
+  const fired = trace.slice(0, pos).filter(t => t.fired).length;
+  $('fs').textContent = `${fired} / ${pos - fired}`;
+  const last = pos ? prog[pos - 1] : null;
+  $('cond').textContent = !last ? '-' : !last.cond ? 'none' :
+    `${fmt(trace[pos - 1].before)} ${last.cond} ${fmt(last.y)}: ${trace[pos - 1].fired ? 'yes' : 'no'}`;
+  $('cond').style.color = !last || !last.cond ? '#fff' : trace[pos - 1].fired ? '#00cc00' : '#ff5a5a';
+  $('accv').textContent = fmt(acc);
+  $('answer').innerHTML = pos >= n
+    ? `Location ${fmt(acc)}<br><span style="font-size:14px;color:#00cc00">Part 1 answer${trace.start === 2026n ? '' : ' (for item ' + trace.start + ')'}</span>`
+    : '-';
+  // listing classes
+  for (let i = 0; i < n; i++) {
+    const el = $('ins' + i);
+    el.className = 'ins' + (i < pos ? (trace[i].fired ? ' fired' : ' skipped') : '') + (i === Math.min(pos, n - 1) && pos < n ? ' cur' : '');
+    el.lastChild.textContent = i < pos ? short(trace[i].after) : '';
+  }
+  // keep the current line in view
+  const box = $('listing'), cur = $('ins' + Math.min(pos, n - 1));
+  box.scrollTop = Math.max(0, cur.offsetTop - box.clientHeight / 2);
+}
+
+function update2() {
+  const n = prog.length, item = trace.start, h = hists[pos];
+  $('explain').innerHTML = 'Part 2: instead of one number, a histogram flows through the program: how many starting values currently sit on each accumulator value. It starts as 1 everywhere; each instruction shifts or mirrors the part where its guard holds, and overlapping ranges add up. Bars use log scales on both axes. The gold line is the item number; its bar height at the end is the answer.';
+  $('lab1').textContent = 'Ranges in histogram'; $('lab2').textContent = 'Next guard'; $('lab3').textContent = `Starting values ending at ${item}`;
+  $('pc').textContent = pos < n ? `${pos + 1} / ${n}` : `done (${n})`;
+  $('fs').textContent = h.length;
+  const nx = prog[Math.min(pos, n - 1)];
+  $('cond').textContent = pos >= n ? '-' : nx.cond ? `acc ${nx.cond} ${fmt(nx.y)}` : 'none (always runs)';
+  $('cond').style.color = '#fff';
+  $('accv').textContent = fmt(countAt(h, item));
+  $('answer').innerHTML = pos >= n
+    ? `${fmt(countAt(h, item))} location IDs<br><span style="font-size:14px;color:#00cc00">Part 2 answer${item === 2026n ? '' : ' (for item ' + item + ')'}</span>`
+    : '-';
+  for (let i = 0; i < n; i++) {
+    const el = $('ins' + i);
+    el.className = 'ins' + (i < pos ? ' fired' : '') + (i === pos && pos < n ? ' cur' : '');
+    el.lastChild.textContent = i < pos ? `${hists[i + 1].length} ranges` : '';
+  }
+  const box = $('listing'), cur = $('ins' + Math.min(pos, n - 1));
+  box.scrollTop = Math.max(0, cur.offsetTop - box.clientHeight / 2);
+}
+
+// symmetric log scale: sign(x) * log10(1 + |x|)
+const slog = v => { const x = Number(v); return Math.sign(x) * Math.log10(1 + Math.abs(x)); };
+
+function draw() {
+  const W = cv.width = innerWidth, H = cv.height = innerHeight;
+  ctx.fillStyle = '#0f0f23'; ctx.fillRect(0, 0, W, H);
+  if (!prog.length) return;
+  if (part === 2) return draw2(W, H);
+  const n = prog.length;
+  let x0 = 340, x1 = W - 530, y0 = 40, y1 = H - 100;
+  if (x1 - x0 < 250) { x0 = 20; x1 = W - 20; y0 = Math.min(H / 2, 360); }
+  // axis range covers every value and threshold
+  let lim = 1;
+  for (const t of trace) lim = Math.max(lim, Math.abs(slog(t.after)), Math.abs(slog(t.before)));
+  for (const ins of prog) if (ins.cond) lim = Math.max(lim, Math.abs(slog(ins.y)));
+  lim = Math.ceil(lim);
+  const X = i => x0 + (i / n) * (x1 - x0);
+  const Y = v => (y0 + y1) / 2 - slog(v) / lim * (y1 - y0) / 2;
+
+  // gridlines at 0, ±10^k
+  ctx.font = '11px Consolas, monospace'; ctx.textAlign = 'right';
+  const stepK = lim > 8 ? 2 : 1;
+  for (let k = 0; k <= lim; k += stepK) {
+    for (const s of k ? [1, -1] : [1]) {
+      const v = k ? s * Math.pow(10, k) : 0, y = (y0 + y1) / 2 - s * Math.log10(1 + Math.abs(v)) / lim * (y1 - y0) / 2;
+      ctx.strokeStyle = k ? '#1c1c3a' : '#444477';
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+      ctx.fillStyle = '#555577';
+      ctx.fillText(k ? `${s < 0 ? '-' : ''}1e${k}` : '0', x0 - 6, y + 4);
+    }
+  }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#777799'; ctx.font = '12px Consolas, monospace';
+  ctx.fillText('instruction →', (x0 + x1) / 2 - 40, y1 + 20);
+
+  // the accumulator path so far (animated into the current step)
+  ctx.lineWidth = 2; ctx.strokeStyle = '#00cc00';
+  ctx.beginPath(); ctx.moveTo(X(0), Y(trace.start));
+  for (let i = 0; i < pos; i++) ctx.lineTo(X(i + 1), Y(trace[i].after));
+  let hx = X(pos), hy = pos ? Y(trace[pos - 1].after) : Y(trace.start);
+  if (pos < n && frac > 0) {
+    const ty = Y(trace[pos].after), e = frac * frac * (3 - 2 * frac);
+    hx = X(pos + e); hy = hy + (ty - hy) * e;
+    ctx.lineTo(hx, hy);
+  }
+  ctx.stroke();
+  // dots: fired green, skipped red
+  for (let i = 0; i < pos; i++) {
+    ctx.fillStyle = trace[i].fired ? '#00cc00' : '#ff5a5a';
+    ctx.beginPath(); ctx.arc(X(i + 1), Y(trace[i].after), n > 60 ? 2 : 4, 0, 7); ctx.fill();
+  }
+
+  // threshold of the instruction being executed
+  const ci = Math.min(pos, n - 1), cur = prog[ci];
+  if (pos < n && cur.cond) {
+    const ty = Y(cur.y), ok = trace[ci].fired;
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = ok ? '#00cc00' : '#ff5a5a'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x0, ty); ctx.lineTo(x1, ty); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = ok ? '#00cc00' : '#ff5a5a'; ctx.font = '13px Consolas, monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(`acc ${cur.cond} ${fmt(cur.y)} ? ${ok ? 'fires' : 'skipped'}`, x1, ty - 6);
+    ctx.textAlign = 'left';
+  }
+  // head
+  ctx.fillStyle = '#ffff66';
+  ctx.beginPath(); ctx.arc(hx, hy, 6, 0, 7); ctx.fill();
+  if (pos >= n) {
+    ctx.font = 'bold 16px Consolas, monospace'; ctx.textAlign = 'right';
+    ctx.fillText(fmt(trace[n - 1].after), hx - 10, hy - 10); ctx.textAlign = 'left';
+  }
+}
+
+function draw2(W, H) {
+  const n = prog.length, item = trace.start, h = hists[pos];
+  let x0 = 340, x1 = W - 530, y0 = 60, y1 = H - 110;
+  if (x1 - x0 < 250) { x0 = 20; x1 = W - 20; y0 = Math.min(H / 2, 360); }
+  // value axis (symlog) covers every finite boundary and threshold; counts on a log axis
+  let lim = Math.max(1, Math.abs(slog(item))), maxC = 1;
+  for (const hs of hists) for (const [lo, hi, c] of hs) {
+    for (const v of [lo, hi]) if (v > -INF / 2n && v < INF / 2n) lim = Math.max(lim, Math.abs(slog(v)));
+    if (Number(c) > maxC) maxC = Number(c);
+  }
+  for (const ins of prog) if (ins.cond) lim = Math.max(lim, Math.abs(slog(ins.y)));
+  lim = Math.ceil(lim);
+  const L = 10n ** BigInt(lim);
+  const X = v => { const c = v < -L ? -L : v > L ? L : v; return (x0 + x1) / 2 + slog(c) / lim * (x1 - x0) / 2; };
+  const cTop = Math.log10(maxC) + 0.3;
+  const Yc = c => y1 - (Math.log10(Number(c)) + 0.3) / cTop * (y1 - y0);
+
+  // grid
+  ctx.font = '11px Consolas, monospace';
+  const stepK = lim > 8 ? 2 : 1;
+  ctx.textAlign = 'center';
+  for (let k = 0; k <= lim; k += stepK) for (const sg of k ? [1, -1] : [1]) {
+    const v = k ? BigInt(sg) * 10n ** BigInt(k) : 0n, x = X(v);
+    ctx.strokeStyle = k ? '#1c1c3a' : '#444477';
+    ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
+    ctx.fillStyle = '#555577'; ctx.fillText(k ? `${sg < 0 ? '-' : ''}1e${k}` : '0', x, y1 + 16);
+  }
+  ctx.textAlign = 'right';
+  for (let k = 0; k <= Math.floor(Math.log10(maxC)); k += Math.log10(maxC) > 8 ? 2 : 1) {
+    const y = Yc(10 ** k);
+    ctx.strokeStyle = '#1c1c3a'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    ctx.fillStyle = '#555577'; ctx.fillText(k ? `1e${k}` : '1', x0 - 6, y + 4);
+  }
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#777799'; ctx.font = '12px Consolas, monospace';
+  ctx.fillText('accumulator value →   (bar height: how many starting values are there)', x0, y1 + 36);
+
+  // guard of the next instruction: shade the side where it fires
+  const nx = pos < n ? prog[pos] : null;
+  if (nx && nx.cond) {
+    const tx = X(nx.y);
+    ctx.fillStyle = 'rgba(0,204,0,0.07)';
+    nx.cond === '<' ? ctx.fillRect(x0, y0, tx - x0, y1 - y0) : ctx.fillRect(tx, y0, x1 - tx, y1 - y0);
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = '#00cc00'; ctx.beginPath(); ctx.moveTo(tx, y0); ctx.lineTo(tx, y1); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#00cc00'; ctx.font = '13px Consolas, monospace';
+    ctx.textAlign = nx.cond === '<' ? 'right' : 'left';
+    ctx.fillText(`next fires where acc ${nx.cond} ${fmt(nx.y)}`, tx + (nx.cond === '<' ? -6 : 6), y0 - 8);
+    ctx.textAlign = 'left';
+  }
+  // bars
+  for (const [lo, hi, c] of h) {
+    const a = X(lo), b = Math.max(X(hi + 1n), a + 1.5), y = Yc(c);
+    const hit = lo <= item && item <= hi;
+    ctx.fillStyle = hit ? '#ffff66' : 'rgba(0,204,0,0.8)';
+    ctx.fillRect(a, y, b - a, y1 - y);
+  }
+  // the item number
+  const ix = X(item), cnt = countAt(h, item);
+  ctx.strokeStyle = '#ffff66'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(ix, y0); ctx.lineTo(ix, y1); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#ffff66'; ctx.font = 'bold 15px Consolas, monospace';
+  const label = `count(${item}) = ${fmt(cnt)}`, lw = ctx.measureText(label).width;
+  ctx.fillText(label, Math.min(ix + 8, x1 - lw), y0 + 16);
+}
+
+function loop() {
+  if (playing && pos < prog.length) {
+    // speed 1..100 -> 0.2 .. 30 instructions per second (exponential feel, faster for long programs), ~60 fps
+    frac += 0.2 * Math.pow(150, (+$('speed').value - 1) / 99) * Math.max(1, prog.length / 40) / 60;
+    let changed = false;
+    while (frac >= 1 && pos < prog.length) { frac -= 1; pos++; changed = true; }
+    if (pos >= prog.length) frac = 0;
+    if (changed) update();
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+$('dataset').onchange = load;
+$('part').onchange = () => { part = +$('part').value; restart(); };
+if (location.hash === '#part2') { $('part').value = '2'; part = 2; }
+$('item').onchange = load;
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+$('reset').onclick = restart;
+$('finish').onclick = () => { pos = prog.length; frac = 0; update(); };
+load();
+loop();
+</script>
+</body>
+</html>

@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 12: Unfathomable Workshop - Visualization</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0f0f23; color: #ccc; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  .panel { position: absolute; background: rgba(0,0,0,0.75); border: 1px solid #333366; border-radius: 10px; padding: 14px 16px; }
+  #info { top: 12px; left: 12px; width: 300px; }
+  #board { top: 12px; right: 12px; width: 300px; }
+  #controls { bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; }
+  h3 { margin: 0 0 8px; color: #00cc00; font-weight: 600; }
+  h4 { margin: 0 0 8px; color: #ffff66; font-weight: 600; }
+  .row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 14px; }
+  .row span:last-child { color: #fff; font-family: Consolas, monospace; }
+  .lvl { font-family: Consolas, monospace; font-size: 13px; display: flex; justify-content: space-between; padding: 2px 6px; border-radius: 4px; color: #555577; }
+  .lvl.done { color: #ccc; }
+  .lvl.cur { background: rgba(0,204,0,0.15); color: #00cc00; }
+  .lvl.final { background: rgba(255,255,102,0.15); color: #ffff66; }
+  button, select { background: #1c1c3a; color: #ccc; border: 1px solid #444477; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover { border-color: #00cc00; color: #fff; }
+  #answer { margin-top: 10px; font-family: Consolas, monospace; font-size: 18px; color: #ffff66; white-space: nowrap; }
+  p.small { font-size: 13px; color: #888; margin: 6px 0 0; line-height: 1.4; }
+  a { color: #66aaff; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="info" class="panel">
+  <h3>Day 12: Unfathomable Workshop</h3>
+  <div class="row"><span>Expansions</span><span id="level">0</span></div>
+  <div class="row"><span>Workshop width</span><span id="width">-</span></div>
+  <div class="row"><span>Each square is</span><span id="unit">-</span></div>
+  <div class="row"><span>Settled</span><span id="settled">0</span></div>
+  <div class="row"><span>Frontier distance</span><span id="front">-</span></div>
+  <div id="answer">-</div>
+  <p class="small">With no expansions the workshop is small enough to BFS cell by cell (left). After that, every square in
+    room T's plan is a whole block of rooms. Each block only connects to its neighbours through the middle door on each
+    side, so it acts like one big room with 4 doors; the curves show which doors connect. A Dijkstra over those doors gives
+    the crossing distance, and each level's door-to-door tables are built from the level below.
+    <br><a href="https://adventofcode.com/2026/day/12">Puzzle</a> · <a href="../index.html">All days</a></p>
+</div>
+
+<div id="board" class="panel">
+  <h4>Fewest steps per level</h4>
+  <div id="levels"></div>
+</div>
+
+<div id="controls" class="panel">
+  <select id="dataset"><option value="problem">Puzzle input</option><option value="sample">Example</option></select>
+  <button id="play">Pause</button>
+  <button id="reset">Restart</button>
+  <button id="finish">Skip to end</button>
+  <label>Speed <input type="range" id="speed" min="1" max="200" value="30"></label>
+</div>
+
+<script type="text/plain" id="input-sample">Room "T":
+
+92tt9
+2929t
+TTt2T
+ttt29
+99t9t
+
+##.##
+##..#
+..#..
+#...#
+##.##
+
+
+Room "t":
+
+t9tt9
+9t2tt
+t9t9t
+tt22t
+9tt29
+
+##.##
+##..#
+..#..
+#..##
+##.##
+
+
+Room "9":
+
+92229
+ttt9t
+t2ttt
+t9t29
+9tt9t
+
+##.##
+###.#
+..#..
+#.###
+##.##
+
+
+Room "2":
+
+92299
+222t2
+222t2
+9t222
+29229
+
+##.##
+#..##
+..#..
+##..#
+##.##
+</script>
+<script type="text/plain" id="input-problem">Room "v":
+
+QDmQJtQmQjcfQmQm9Pm
+VBQBmvmgQJQK2rHQmVF
+VBdCQvFVmSwjfFmQmNC
+dqfVQvVNtpmMr2JCFQv
+JPwjMBdfBJQFBsJFBmF
+mjcTjqcSwhGhpFmgSwv
+DcTPJnPgQJSmRkBQFJv
+mQtGfJjSmPVFVshmdnS
+JT2JNcPKQVKprhQDmJv
+fJmDmsjqPBgnhnTGnmr
+VFBFmQJcSwvRTnQwTQJ
+gvBFwPQbGtH2msc9TbM
+QFwSmqTpQBgbqGJdPmJ
+JhnhTncTPmFrJNcQwJm
+s9n9T9b9jcpKQDcnQRk
+QJskD2BVDnbH9WtTchM
+RcpsCJkQmskVFVNnbQV
+JQJQFRMmbvRCFdcPwQJ
+mqhnpmdcpVJmdcmNcTm
+
+#########.#########
+#.....#.#...#.#.#.#
+#####.#.###.#.#.#.#
+#...#.#.#.#.#.#.#.#
+###.#.#.#.#.#.#.#.#
+#.#.....#.#.#.#.#.#
+#.###.#.#.#.#.#.#.#
+#.....#.....#...#.#
+#.#.#######.#.###.#
+..#.#...........#..
+#####.#######.#.###
+#.....#.......#...#
+###.#.#######.#.#.#
+#...#.#.......#.#.#
+#.#.#.###.###.###.#
+#.#.#.#.#.#.#...#.#
+###.###.###.#.#####
+#...#.............#
+#########.#########
+
+
+Room "J":
+
+JnMQMQbt9jbQRmD9nmQ
+JQFJhcpFNJdQrT2JmMF
+FVNTcnfrtbmJFsTJQvB
+FBsJQmGCBdQgjhQmPVB
+FVBJNMJmgn9hJmJnSdC
+wqSFmgnmBRjnJBQJKMB
+Js2KhWnQVKcPJqSVFgS
+VBQKmd9QJdfQsQdSQJV
+KpKGnQwTnQJmvJQKJQF
+Hc2dnmDnJmtTvFBrTjH
+KnTncnqmsmQmNWhqJQS
+KbtcTcQDkmQCJmDcTnS
+VJKnbTbkmFJBVmpmbck
+BRGmKmNJdjSFwPQmGcJ
+JVKMwTQJtmVFQVFQGtQ
+RvBrnfQnvQvFdCKJFrJ
+VFJms2QnCQCKmgkQmgP
+QgPmJDcfBmBFQKnqQBV
+JpNjmJQqhHqjhqcTQmQ
+
+#########.#########
+#.................#
+###.###.#########.#
+#...#...........#.#
+###.#.#.#####.###.#
+#...#.#.#.......#.#
+#.#.#.#.###.#####.#
+#.#.#.#.#...#...#.#
+#####.#.#.#####.###
+..#.#.#.#.#........
+#.#.#########.#.#.#
+#.....#.....#.#.#.#
+###########.###.###
+#...#...#.....#...#
+#.#####.#.###.###.#
+#.......#...#...#.#
+#######.#.#########
+#.................#
+#########.#########
+
+
+Room "p":
+
+QnPmJmJmQgTbntQmQDQ
+QmVFgqhSgpJQJdmBFKJ
+NqhCQJQHh9HcqJspFKQ
+QmPFQVDGmVNcQmCJdWm
+FRqhCwSwQJQsmJwWn2J
+FVQsqnSJRmgkmVDkJQF
+FQrSmfNWGQKJgkgtjqp
+gcCQmhc2wfKchcvJmQJ
+dQJQbtcTPFBRtJdn2FV
+TnMJkVQDHhWkwbQmQNj
+QThct2NSQJHnJN9Hqcf
+mbTbpmtHQRWTnQmdcmJ
+JmQJQMJgPVr9cntnmRm
+N9jcTGbCmQmgPmhMRWM
+mvsb92BQJbtCNTMd2mF
+mkJmJmCmckmrnPFDcQB
+RntMmTkJnPJhPJwjcJQ
+BJpdMJPJPrTmwQsncnm
+JQnchThnjWcTncqnTcJ
+
+#########.#########
+#.................#
+#################.#
+#.................#
+###.###.#######.###
+#.#.#...#...#.....#
+#.#########.#.###.#
+#.......#.......#.#
+#######.#.###.#.###
+....#.#.....#.#.#..
+###.#.#####.#.#.#.#
+#.#.........#.#.#.#
+#.#######.#####.#.#
+#...#.........#.#.#
+#.#########.#.###.#
+#.#.....#...#...#.#
+#.#####.#########.#
+#...............#.#
+#########.#########
+
+
+Room "k":
+
+mT9TMm9Jmd9cnTcmQRm
+QcpQSJrQVQGcn9cnpKJ
+mcfQVwhnSRhJQJscTjQ
+QTCBwPmJFKcnjcpDmQJ
+mQqjcjqSBFmJDnTqmVB
+BJfJQnfdW2BFKncbQBV
+wnWjnTjfFQgqjTQmJSF
+Rc2RcMmvdCgcmJQJfBV
+FJcpmqbCRhqnchkJhjC
+pmJmJm2dGTJsmsTmQcG
+QSNqvm9bHcJgJBsnTQF
+QhcfFJ2BK9TWnjkmfmC
+JfJSwnc2FdfwJRnbvmS
+Qh9qcT9bWmNc9hfBFJS
+QTkR9b2JFDcfNQJFmDv
+mTnkJwfQkrQVD9QdJmQ
+QntnctvsbvQhkgncbnP
+DtpmcpVmBKncJBRQdQB
+QJmcnT2J2KnTJwqnTJm
+
+#########.#########
+#.#.#.#.....#...#.#
+#.#.#.#####.###.#.#
+#...#.#.#...#.#.#.#
+###.#.#.###.#.#.#.#
+#...#.......#.....#
+###.###.#########.#
+#...#.......#.#.#.#
+###.#####.###.#.#.#
+..#.#.......#......
+#.#.#####.#######.#
+#.............#...#
+#######.#.#######.#
+#.......#.......#.#
+#########.#.###.###
+#.#.#...#.#.#.#.#.#
+#.#.#.#.###.#.###.#
+#.....#...#.......#
+#########.#########
+
+
+Room "W":
+
+mJncnMQ9JVmJsQmMJsQ
+BQMJTWJKQBKkFJQFK2Q
+dMKnTHQVmwvmHpVKjcp
+D2mQTvmFVJCQKTWHt9Q
+BQJQnCVFVDCgqmJVJwM
+wqh9cvBFVmFVRcJQJQp
+JmQ2DWqhjnSBFscmFRQ
+VBsJQmQJQmNHqpDQVFQ
+rSgnQJwhqvmHnJrJrjp
+kFBQmqnMsWtpQRjQFDc
+mqhvQcnWkBwmVrmsSVQ
+mMmWnTfFDq9cHjfFKqv
+RGc2mPKvVmCJSJQFNmJ
+FVJcTHkVFmvQHGThTnm
+QmQTbCQCFJvDCKTJscm
+mstbCBQvmDkJBrtTWmJ
+NpBFBJsvDGPRCBKPrcv
+QmSQJmkVQJVJBQmBrmV
+dnjTmQn2J9jJNTJQmQk
+
+#########.#########
+#...#.....#.......#
+#.#####.###.#######
+#...#...#.#.......#
+###.###.#.#.#####.#
+#.....#...#.#...#.#
+###.#####.#.#.###.#
+#...............#.#
+#######.#.###.###.#
+..#.#...#...#...#..
+#.#.#.#.#.#########
+#.....#.#.........#
+#.#.#.#.#.#.#.#.###
+#.#.#.#.#.#.#.#...#
+#.#.###.#.#####.###
+#.#.#...#.....#...#
+#.#.###.###.#####.#
+#.#.#...#.......#.#
+#########.#########
+
+
+Room "q":
+
+QJfmMJnPDpJQPQJmtnQ
+dfBmNTfBrmNbhpKJFDm
+JwqvJQhWSJmFm9jQdHJ
+wnbSwTcvmdCBJWTJR2m
+QJkdTcMBmJVBmVQspmV
+VmnbcPVFVdW2rpFKQg2
+NMQ2mNqSBQFQBmKqTqJ
+QjPQwTnSFVBKqjqTcnJ
+Jnqjc9thGWGHnQDcTcP
+MmJmQJmJQJBJmsksJQN
+FVFwGTcqfRH9HhtqbGJ
+NqGc2QnThvVBdPdMJrP
+sT2sPQmTnSBdJdJNmJB
+VD9pdjcncCgcnT9mDPF
+BFQRb9bT9kdncMNnpFB
+QrPJQJdQKmJtQNMsQJQ
+D2BmTcT9jJsqTmwqTQJ
+BJGJRcnkmTjtcTcncT2
+NQmJkQnTntcqTcTcnTJ
+
+#########.#########
+#.......#.........#
+#.#####.###.#.#####
+#.#.......#.#.#...#
+#########.#.###.###
+#...#...#.#.#.#...#
+###.###.#.#.#.#.###
+#...#.............#
+#.#######.#########
+..#.#.#.#.#.#...#..
+#.#.#.#.#.#.#.###.#
+#.#...............#
+#.#.#####.#.#.###.#
+#...#.....#.#...#.#
+#.#.#####.###.#.#.#
+#.#.#.#.....#.#.#.#
+###.#.#####.#.###.#
+#...#.....#.#...#.#
+#########.#########
+
+
+Room "w":
+
+QJQfQmDJQjnPJDcnbJm
+wht2Fg2mJcnvgkJQJmV
+RT2mBr9qmJbhpDhqcqp
+BQJFVBwQmQBmDpJmJsm
+VBr2NWmJBdCNvJFgkrJ
+NCBsmBJVKJVmr2Khc2m
+JdGpQHkNGmBFgmgJRJV
+VD2QJhMmVQVrjnhcksS
+dSmSJmhCKqh2RQscbkJ
+THQNCmQHqPsmKmFJQDn
+spQmhjbvsGqnHnhqJVm
+QJWbTnvBVgcmg9cfDkF
+J9CFJnpVFNnQmrfKWTp
+R2VBmbnCwt9bQJmJNtm
+KPmBJCQrJBmwbQRQJqm
+BVJ2DSKjmNPQd9WcmsJ
+BJmTkJQmPQJKmBgnbGQ
+FsfmPDncHpRjPJrJVwf
+QJNcjpQnhbjQNJNJmQ2
+
+#########.#########
+#.....#...#.#.#.#.#
+#.#####.###.#.#.#.#
+#.#.....#.#.#.#...#
+#.###.###.#.#.#.###
+#...#.......#...#.#
+#.#########.#.###.#
+#.....#...#.....#.#
+#.#.#####.#.#####.#
+..#.#.........#.#..
+#.#########.###.#.#
+#.#...#.....#.....#
+#.###.###.#.#.#####
+#.#.#.....#.......#
+###.#########.#####
+#.#...#...#.....#.#
+#.###.###.#.###.#.#
+#.........#...#...#
+#########.#########
+
+
+Room "h":
+
+mDJDmJfsJFQfRmDcbtm
+BNfVQTqhTSmKpJKJmJQ
+BQVdPJQmJVwSmVBJDTk
+wCrmVFBNhqnHq2r2KJm
+mjhTjhSmPJMFmDkRhJF
+QcfmnTSmFJvVFgc2mDp
+DnHnbMrCBmCrpgTcqpm
+BQkJpdpNjnGkJVRTnbp
+QmPQMQmc9JKTkrqnmgf
+nTCQBVQJHfgmDSRTQmw
+JmWGhSN9vrHckrGQDnP
+BJBQsHcSmBN9MBg9HQF
+NqSs2mDWfVQvBQVBNmQ
+DbvBsbCQVBDSBQprbTQ
+VJmFQBVQCVBJgfJCKcP
+VJ92DSJskQNfFgmVrQm
+FRWMQVmQmDJBJrmFdTf
+JQFNQmdcWkQmDhMNcQm
+JTkQTnTnj9hQwJdnTnm
+
+#########.#########
+#.........#.#...#.#
+#######.###.###.#.#
+#...#.#.#.#.#.#.#.#
+###.#.#.#.#.#.#.#.#
+#.................#
+#.#####.###.#######
+#.#.......#.......#
+#####.#.###########
+..#.#.#.#.#.#...#..
+#.#.###.#.#.#.###.#
+#.#...........#.#.#
+#.#####.#.#####.#.#
+#.......#.....#...#
+#.###.#.#.#####.###
+#.#...#.#.........#
+#.###########.#.#.#
+#...#.......#.#.#.#
+#########.#########
+
+
+Room "r":
+
+JnbnQmDmRpQDJQscQmQ
+mQwn9kgmFJSKmdGTmBV
+wHJQWnpJvskKJmgQs2B
+JhfD2QmJFVmh92KmrmV
+mJFgQFBFBVmJrmBmgnp
+BVgpQFBFgkVKjcjkrcQ
+VKjmdvNhCJKpRTctqnJ
+rhfJfgnPFBrfVRQmRtM
+rQKmNSsqvK2JKhTbSQJ
+GfJQJQmQqCDchnfmJsT
+BFQWhMJfQWGPDQmstjf
+Bms2DhnH92VghcQFNQJ
+FQpQpmQFVQvrtnchntQ
+VQPmQHWvQJSFBDnQmqM
+mJvN9CVgnJQJNHcnTJm
+mPr9SBFg9tncQdcTcnJ
+sHSmBFQFVdbtTncncbQ
+FBNmVFQSrJVdbncnmBQ
+mNmQ2Qm2JRqmNTnTmwp
+
+#########.#########
+#.#.#.....#.#.#...#
+#.#.#####.#.#.#.#.#
+#.#.....#.....#.#.#
+#.#####.#####.#.###
+#.#...............#
+#.#########.#####.#
+#.#...#.#.#.....#.#
+#.#.#.#.#.#.###.###
+..#.#.......#.#.#..
+#####.#.#.#.#.###.#
+#.....#.#.#.......#
+#.###.#.###.#.#####
+#.#...#.#...#.....#
+#####.###.###.###.#
+#.......#...#...#.#
+###.#.#.###.#.#.#.#
+#...#.#...#.#.#.#.#
+#########.#########
+
+
+Room "t":
+
+Qc9mRnPRcGTnTcQmJDJ
+mcCQJQvQJHcmQsn2BrQ
+QMNGmJvmJqcmNHnQgkQ
+JhcCsQFVQfJbmFJsjcp
+JQTGkQwSQVmVJWhjctQ
+VmRWcqcvFVrksjb9JwM
+rGSJmTPBdSrtjJmJsJm
+VBFRnPBVQFBmRJDQKcm
+VQmJsqWhWjqmVmVJrQJ
+CmJT2JkDGTtTj2FVFDh
+mNnctcbCJQWt9tj2gWQ
+RncbSQCBJQSBmrctpdQ
+JQtCmQCd2RSBRjPdncQ
+Rc2NfQW9mJBFNPdtTnM
+QJmJQJFgJQVNmKfNcQm
+DjqHbGCgtpKbJQgJsnf
+rmQVFmJFwPmgbfrnHfm
+QJhSmDcSQBRpFmVD2wf
+mTnkQpmj2FwmwmQmJT2
+
+#########.#########
+#.#...#...........#
+#.###.###.#########
+#...#.#.....#...#.#
+###.#.#######.###.#
+#.#...#.#...#...#.#
+#.###.#.#.###.###.#
+#...#.#.#.#.......#
+###.#.#.#.#.#######
+..#.............#..
+#.#####.#.#.#####.#
+#.......#.#.....#.#
+#.#######.#.#####.#
+#.#.......#.....#.#
+#.###.#.#.###.###.#
+#.#...#.#.#.......#
+#.#####.#####.#####
+#.#.......#.......#
+#########.#########
+
+
+Room "2":
+
+mQJQmJMDc2QJm9mQPDm
+wqhvgQVKTJVBRkJmvrM
+QTMVrQgkQJqCVRpJNSQ
+QJFdvJvQWQJSVrQKQFm
+whSQjbpQKmJvVBRkJVB
+JDHnTvQVrmQVrpFQBNS
+dpmJmhSrhmBFgTjpBJC
+QncvQnqSQmdjGTQmFJv
+RQJHncnCwCJsqJmFwfF
+CQJQmQmNPK2rnmKpQWG
+wqjPNvNbWG9kscqnJVQ
+QJThnqnSVBdbhc9tmgJ
+gTntn9tpBrMdJDvrmdf
+VDcpJSrfmQNTQJFKMQS
+QmQJnCFrT9TtbmVBwmF
+QMFQmvmdQNPJdQFNmJm
+JNHqPmQDnmwQJsWbtjm
+K9CQBJVBDTcn2BFVFsf
+JQmwqjhqj9TQJpJQwpQ
+
+#########.#########
+#.......#...#.#...#
+#####.#####.#.###.#
+#.#...#...#.#.....#
+#.###.#.###.#.#####
+#.......#.#.#.#.#.#
+#######.#.#.#.#.#.#
+#.....#...#.#.#...#
+#####.###.#.#.###.#
+..#...........#.#..
+#.#######.#.#.#.###
+#...#.....#.#.....#
+###.#.#.###.#.#.#.#
+#.#...#...#.#.#.#.#
+#.#.#.#####.#.###.#
+#...#.#.....#.#.#.#
+#.#.#.#.#######.#.#
+#.#.#.#.#.......#.#
+#########.#########
+
+
+Room "c":
+
+mTcTncMQfrmDmQsJmQJ
+RPJnPmqnSKT2JgpJg2F
+QdPmjnTcq2QmrqQVFQS
+QmvmJ9nPmcvBgTmBFJB
+FmVBJQmVJfBrjcQrhqk
+wqjvBmBFsHkrQRQKTcJ
+JTnGHCgqkVDjchThncP
+JtcCmw2mfrjncQR9bMm
+Q2RCJb9thGtnbTCFmNJ
+MQvQJkmQJvdmgmFNQRb
+wnpmJctfDjMRGmdnc2F
+DcnWt9CNvRSFrTnTbPm
+mJmkmQBR2VBFgbJQ2mJ
+mWmJcMQJmpFJVN9ncTk
+QdMQnvmnPJGQwmK9cnm
+NcqfJVmQvQJRmJQNncf
+QnbjhjqcCKfFDhtbcMJ
+mtpQtMQnGvKHjJQdJwJ
+JkQnkdTnpVQNncnTnTm
+
+#########.#########
+#.#.......#.......#
+#.#########.#######
+#...#.............#
+###.#.###.#########
+#.....#...........#
+#########.#####.###
+#...#.........#...#
+###.#####.###.#.#.#
+..#.........#.#.#..
+#.#####.#.###.#####
+#.......#...#.#...#
+#.#####.#.#####.###
+#.#.....#.........#
+#############.#####
+#.........#.#.....#
+#.#.#.#.#.#.#######
+#.#.#.#.#.........#
+#########.#########
+
+
+Room "n":
+
+stcTcPQbnGbtbt9TcnQ
+mQJcnqtCDpVBVBr9Tnf
+mJT9bTSFgmQmJmQKnfF
+KTt2QJSVJmPsncfVmkQ
+mJQmMQmJDJFrnJQNnJQ
+mhcTSwfmdfBKnTmQJQB
+JcncjcvdcvBgTcTpgj2
+QMQfmJhbnCgpQJQJVDQ
+QN9hGTnkDCFsjqhjhWm
+GT2JkQfmQFBgmQsJQmR
+BscnTchjnWjksqpJVmF
+BmQtTPJTtHTmBQmFKhC
+JmQJQjcTvrc9qh2KqMm
+JVwnTcnb2dMgTJshfdf
+FNnTfQT2mJvd9TqQgmJ
+KTbnHnTcCQwmNTcQwtQ
+QJQD2Dc9jSDncb9TJrP
+QhTkmCQCDGWcPmdnJBF
+mncnc2JpQVNJNTcnJQm
+
+#########.#########
+#.......#.#...#.#.#
+#######.#.#.###.#.#
+#.#.........#...#.#
+#.#######.###.###.#
+#.#.......#...#.#.#
+#.#.#.#####.###.#.#
+#.#.#.#.#.........#
+#.#####.###.#####.#
+....#...........#..
+#.#######.#########
+#...#.......#.#...#
+#.#.#.#.#.###.#.###
+#.#...#.#.........#
+#.#.#######.#.#.#.#
+#.#.#.....#.#.#.#.#
+###.#.###.#.#.#####
+#...#.#...#.#.....#
+#########.#########
+
+
+Room "T":
+
+D9tctTcbcHQsQmscbTJ
+JmQRvJnqmdbHnGkJNQJ
+mnTSNJQnTcvgMgnhcnk
+mnc2RnPJcMFBFdcnTnm
+QcbnkmHtTvQJmRTJsJm
+m9hQmcSJQWcJskDnhnp
+JmQ9ctkJThtcjcqTnTP
+dcbSmkDfJQgncnTctmJ
+sTpQDTkNhvKcTcTJwnm
+2mJmkJTnfKhTmQbnJDT
+QBVQTncTWhbTcThnmKQ
+dqjMDcT9GMrb9tncJrQ
+Qcnhpm9SBFJBQdnTJFQ
+JPQmPQkVBKfKb9Tnbjp
+mFKnH9nSQVQJVKbmrmQ
+ghpsvBJQRqTPQJdJwQF
+mJTSmVgfmJPmQRnmQDp
+DfmCRvVdnTHTWqTcqjf
+mdT2mJQmntkQqTncmJ2
+
+#########.#########
+#.....#.#.#.#.#...#
+###.###.#.#.#.###.#
+#.#.#...........#.#
+#.#.#############.#
+#.#.....#.#.#.....#
+#.#.#####.#.#.###.#
+#...............#.#
+#######.#.#####.#.#
+....#.#.#.#.#.#.#..
+#.#.#.###.#.#.#####
+#.#...............#
+#.###.###.#.#.#####
+#.#...#...#.#.....#
+###.#.###.###.#.#.#
+#.#.#.#.#.#.#.#.#.#
+#.###.#.###.#######
+#.....#...........#
+#########.#########
+
+
+Room "F":
+
+QctcfmtbQgQmsJQMQRQ
+Qn2JqtkmQFR2gJmg2Vm
+JQcfQVQJGqks2JBFRkV
+VmJqSdjTHmsqmgpdvQV
+g2mQdcnTCQgnmrmQjhv
+FQNHQJmDkKjnb2QmnTS
+VFmBQCNHcpsmQmBQfJS
+VFVdfVJgtMBJR2wtqTC
+FBVmvVd2VdWGjQmBQTS
+pVNMVdn9HQmd9bpQJ9G
+sjbWjc9vKncPFQJQcpV
+BspJmfBVrbMBwPg9c9C
+BFQTnHSJmBVgPJBJmCB
+JmJ9bvNJmSmFNMmQTpV
+DcbvVKbtMJQjfNQJctv
+mJCJFVFmrTcQNMDb92B
+QJpmSJrfdct9JFQBVQS
+rTbnWfBKtJFwMVJSKPQ
+Qm2QpQmJNfwJmQJpmNQ
+
+#########.#########
+#...#.....#...#...#
+###.###.###.#.#.###
+#.#...#.#.#.#.#...#
+#.###.#.#.###.###.#
+#...#.....#...#.#.#
+###.###.#.#.###.#.#
+#.......#.......#.#
+#########.#.#.###.#
+..#.......#.#.#....
+#.###.#.#.#.#####.#
+#...#.#.#.#...#...#
+###.#.#.#.#######.#
+#...#.#.#...#.....#
+#.###.#####.#.#.#.#
+#.#.....#.#.#.#.#.#
+#.#.#.###.#######.#
+#.#.#.....#.......#
+#########.#########
+
+
+Room "M":
+
+JQmJmJmcMFmcfDTJm9J
+FBVBVBQJqGQmSNtQmhM
+rCVNvNjnPQmPVshJQJV
+JNjcGJmJgmJdHkQJgh2
+QMQJjchqCmBJCJFgWJQ
+DSBQmQmcGqkJCghpmsk
+JVdjH2QmBDmQFBRcJFJ
+QFJnG9GqjCQgjqhtJBV
+BKcnkFVsnGHh9tQmQqv
+GCRc9kQmJvKfFwcfQbW
+BVJsqmJbt2BQdcfFDSB
+FrmQsJDprmwtTPmJQmF
+VQJbjTpQHQRjQdTnMQB
+BJskst9tGMNtbtnfJKv
+FdpDkVFBVQR2VgfJRvB
+BmTvRkVmQRHMJFKmVQB
+wMQCmRSs9SFdQVNQKmV
+RksHJBQBQVgbMJsmdJV
+mJkNQNQmJvmJNchncJm
+
+#########.#########
+#.#.#...#...#...#.#
+#.#.###.#.#.#.###.#
+#...#.#.#.#.#.#.#.#
+#.###.#.#####.#.#.#
+#.#.#.#.#.......#.#
+#.#.#.#.###.#####.#
+#.........#...#...#
+#.#######.#.#.#.###
+....#.......#.#....
+###.#####.#.#.#####
+#...#.....#.#...#.#
+#.#.#.#.#####.###.#
+#.#.#.#.#.........#
+#.#.#.#.#####.#.#.#
+#.#.#.#.#.....#.#.#
+#.#.#.#.#######.#.#
+#.#.#.#.#.......#.#
+#########.#########
+
+
+Room "S":
+
+JmJ9mJmQJNcnbmDJQJP
+wvJFmvwvFJQfBQBQBsp
+mjhvJBQFVdPgjkBgqhM
+JsTvNWkBgcjhQmvKTJm
+VQmVJCJhGmQfmPrhTJQ
+BmqjfBmbhJmHTpFsJQB
+dTcfwqTvmQPBsJgkDj2
+QJTCmJcqSQBgq9GcjnM
+dcTqCRbmFBFrQJQDmQm
+MQmJK2rnhqGHJRckD2R
+dqGWCJG9JmCdtjJsCmS
+QTvmrfBgJmqPdcnCdQJ
+RTWmVFJmRntGTbJNTcm
+VsSDSKPRCJCrmgn9mJm
+QJBVBVFBKmVrJrJdbjC
+DTvFVBJFBRvgPgbMrQJ
+FmFmQFRCVFBQVFVFw9M
+JN2DtCJmFQKfJQmrPJm
+QTnkQJQTpDkwTnmQdnm
+
+#########.#########
+#.....#.#.#.#.#...#
+#.###.#.#.#.#.#.###
+#.#...#.#.....#...#
+#####.#.###.#####.#
+#.......#.....#...#
+#.#.#.#.###.###.###
+#.#.#.#.......#.#.#
+#.#########.###.#.#
+..#.#...........#..
+###.###.#.#.#####.#
+#.......#.#...#...#
+#.#.#.#.#.###.#.#.#
+#.#.#.#.#...#.#.#.#
+#.#.#.#.#.#.#####.#
+#.#.#.#.#.#.#.#...#
+#.#.#.#.###.#.###.#
+#.#.#.#.#...#.....#
+#########.#########
+
+
+Room "C":
+
+DMJTc9TMJdMRnTnTncm
+JwTfmkmqhnCKnJDJQmQ
+mQTjcTMDJmSgTmFmBVB
+VJQcMQCVmJFrQJFgjpB
+BFmQVmdSFBrjmVrpRmB
+dhqSNjnvdhGQJwCJGn2
+RTnSJQmGMRpmFJFJVDJ
+FJthHqTpdSJVBVBKjqm
+Qm2JkQc9cvwWpKqhcmJ
+MmQfJPJkJgbqcj9TQmg
+FNfBmNTth2gTnfdmJhS
+dMNqGb9vJTW9JdtmRcS
+mjTckmQdPmSwcmdJFJS
+sTMmRTnMmDGt9nTPdPV
+msGqpm9qtCFBrcQrJQJ
+DCJmnt2svVBmr9frQsP
+BJmncWmVBQKfQmBrbCF
+mJQncGfBdmFmJbpJBVF
+JhcnTkmNcMwJQjmQkJQ
+
+#########.#########
+#.....#.........#.#
+#####.#########.#.#
+#...#...#.#.#.#.#.#
+###.#.###.#.#.#.#.#
+#.....#...#.#.#.#.#
+###.#.#.###.#.#.#.#
+#...#.....#.#.#.#.#
+###.###.###.#.#.#.#
+....#.......#...#..
+#######.#.#.#.###.#
+#.#.....#.#.....#.#
+#.###.#.###.#####.#
+#.....#.#.......#.#
+#######.###.#####.#
+#.......#.......#.#
+#####.#.###.#.#.###
+#.....#.#...#.#...#
+#########.#########
+
+
+Room "D":
+
+m9nPQDTQmq9b9nbncTQ
+JQmSFBmscQJmgmdmRnm
+BQTvVKprmQmJpRnbGTm
+NncjHWmgmKkJQVmQmQJ
+QJQc2FQBQSmFVrpQJBF
+whtbQgpVmvBVFrchjh2
+Rb2wTSmFJFVrqHmDnTQ
+QJQnThvwGkrhPwtq9cM
+QmPmQcSmSRqMdfdQNfJ
+SJBwcTqnvrfJQwmJmNT
+VwqTPJRtqCgnhnc2KJm
+dJmnhHvBmprctJmJKQB
+Jt9PsvFJQJGPwcqkBRS
+QBFrkBKmg9vgcnJRhSm
+KSQKmVBJSQBrtctGJNJ
+FQJCmSrJKJQVdPJVRnP
+KQsSJCrfKJm2RGQdHfV
+BJvJQkmBwMmRkdTMJQV
+Qm2mncTjmVwjcnQdJQp
+
+#########.#########
+#.......#.........#
+#.#######.#########
+#.#.#...#.........#
+#.#.#.#########.###
+#...#.#.#.....#.#.#
+#.###.#.#.#######.#
+#.....#...#.......#
+###.#.#.###.###.###
+..#.#.......#.#.#..
+#.###.#.#.###.###.#
+#...#.#.#.........#
+#.#####.###.#######
+#.#.......#.#.....#
+#######.#.#.#.###.#
+#.......#.#.....#.#
+#.###.#####.#.#.#.#
+#...#.....#.#.#.#.#
+#########.#########
+
+
+Room "s":
+
+Q9ncncMJmhcTncmRJRQ
+mJmQTcGpDJmtJDQBDpm
+VQBJQTqtjPJKQBJgCmv
+FBNqTPJGmJBVQBVBJmv
+VNTcfrQBJQNCBrj2mJV
+rJQnqhPBNCJKhjJRh2B
+gmJnTnCdbqhjTtThQs2
+gmDnTcvJBscbJNcb9qm
+rJmJcnjHpBmKctJVdbJ
+SQtcTbfgtGpwmwJwMmD
+rmQD9kK2Fwtb9mJQh9S
+KnQBmDSRGmVQgThcJQJ
+NPQWMBFQFR2RGb9tntf
+JGQBVmJRCrfJBFVNmJV
+DjQVQDtvQmBJvFgncmQ
+BDT2QJQKcmFmvBg9PRf
+JQJtjbnHnmQJvBQFKSQ
+RTcvJ2sWTQJm2KfQBJQ
+QmckmckdT92JT2Qmjc2
+
+#########.#########
+#.#.#.#.#.......#.#
+#.#.#.#.#########.#
+#...#.#.#.#.......#
+###.#.#.#.#.#####.#
+#...#.#.....#...#.#
+###.#.#.###.#.#####
+#...#.....#.......#
+###.###.#####.#.###
+..#.........#.#....
+#.#.#.#.#######.#.#
+#.#.#.#.......#.#.#
+#.#.#######.###.#.#
+#.#.....#...#...#.#
+#.#.#.###.#######.#
+#.#.#...#.....#.#.#
+#.#.#.#.#.#####.###
+#.#.#.#.#.........#
+#########.#########
+
+
+Room "K":
+
+QsmJn9QmQNcfmfmscTm
+VBJmnHJFwnTqPrhkstM
+FVBmQvQgQJMJFBDc2mJ
+BrpwMBgpQnSFBFBDQRJ
+BwTfFgpJcnSKqhpKJgJ
+BQfwSwMQJmFgncJBDqJ
+NfwcjcvVFVFgmsQKhbm
+RhJmQThSBwvrcqJKPNQ
+gmJdncMKqbkKnTcvNJm
+qmBJmcvJmvD2DTmwQmK
+DchvQnSJMrSsjcJscqv
+BmTSQmhcHSdGQRbh9PJ
+mJmHCmQRvgfKTkNmQNJ
+Jh9pwGHSFJVdbcTcnPQ
+RtvQmFVBKQrQg9cTQwv
+BFVNjvVFJQNPBKcnTQV
+mVFJbCFdbvRvmrfsmJk
+Q2JQBVrfmJVrMQwpRPJ
+mTnqpQJdJRpQNnTckN2
+
+#########.#########
+#.....#...#...#.#.#
+#####.#.#####.#.#.#
+#.#...#.#.#.......#
+#.###.#.#.#####.###
+#.....#...#.#.#.#.#
+#####.#.###.#.#.#.#
+#...#...#.#.......#
+###.###.#.#.#######
+....#.........#....
+#######.#.#####.###
+#.......#.........#
+#.###.###.#.#######
+#.#.....#.#.......#
+#.#####.###.#.#.###
+#.....#...#.#.#...#
+#.#####.#.#.#####.#
+#.....#.#.#.....#.#
+#########.#########
+
+
+Room "d":
+
+QJnMmQDTnqQmJTtcTQJ
+wnMFwvrnQJmjfQBmQmF
+DTCBQNSmQdPmSFBVrpF
+mQhvFJVgpJFmFVBVBsk
+mJmhSVdvD2BFVBVrqhQ
+dhfJvFQVBmNSFgWhnMJ
+JQSmqjqhSNMFrkwbPdp
+BJCJmfJThnH2gbMBNTf
+NMK2mVmfQMVDpmFKTmF
+t2dcqGcSQWqWTmQwTQd
+KnTmQpsjtjPdc9mQJRQ
+gTJRbTSDvmGbQK9WhWM
+w9PBVRkFBQJKPmQgQBV
+RvBJFJQ2rCDCdtQBJpV
+BVrPFDbtSFJgQrPdTPJ
+BQmFBQFBmQJWMQdbmNQ
+BR9CQJ2mRJQJNnQwctJ
+BQVBsMJTqfVmJsTcfBm
+Qm2mQdnTcHqhqjTJQwk
+
+#########.#########
+#.#.....#.#.#.....#
+#.#.#####.#.#.###.#
+#.....#...#.#.#.#.#
+###.###.###.###.#.#
+#.#.#...#...#...#.#
+#.#.###.###.#.###.#
+#...#...#.#.......#
+#.#.###.#.#.#####.#
+..#.#...#...#.#.#..
+#.#####.#.###.#.###
+#...#.............#
+#.#######.#.#######
+#.#.#.....#.......#
+#.#.###.#.###.#####
+#.#.....#...#.....#
+###################
+#.................#
+#########.#########
+
+
+Room "m":
+
+mc9b9tbctqTcTnTfmMQ
+JmJQVFQsq9cTmRmJmCF
+FBJbvJmCmKtPDpmJTCF
+KkJQFRtSKCFdkJSJfdv
+FDpQvFBFQVwMJfBmBJC
+KqTQJFQJmqMdmFBFVmC
+KbcTQJmcbcjtmNCFVJB
+VdmDmDtmgmJmQcSBwvB
+BmJVRpwmJmvJMs2VJrk
+GjhqjJmQJQSmFVmqjhb
+g9T9fmBFVmwSVNPmQRv
+VKPmdpdvBFJgHbjqh2V
+VmNmJcPBFNhvJrfQtnv
+BJtQmthjSQmCDvVm2sv
+FJqnPJRMr2QCBVBD9kV
+BQmnqPQFVsQBJmJBNJV
+VNnTcjfNGhQmRTJKMJv
+QJbnfJqfrbTcpRPJVmV
+mckmjncqprncn2QJpw2
+
+#########.#########
+#.#...............#
+#.#####.#.#####.#.#
+#.#.#...#.#...#.#.#
+#.#.#.#.#.#.#######
+#.#...#.#...#.#.#.#
+#.#####.###.#.#.#.#
+#.........#...#.#.#
+#####.#.###.###.#.#
+....#.#.#.....#....
+#.###.#.#.###.#.###
+#.#...#.#...#.#...#
+#.#.#.#.#.#.#####.#
+#.#.#.#.#.#...#.#.#
+#########.#####.###
+#.........#.#.#...#
+###.#######.#.#.###
+#...#.............#
+#########.#########
+
+
+Room "j":
+
+RbcTnPmtbqMJQcMDcTm
+QmJQmCmFwQgkJcjSRPQ
+QcSwTSrpRQgnmQcjvNC
+mJNnPwWnkmJQJmJmBmJ
+NqcTSQVJskmg2VBrhjf
+mJfJwHqGpJFBQFVrnmB
+gcvwckQvmFr2KqWGtPF
+JQCJscnhjWhmVJmQmFV
+JRhqSRnbcvmsqjcTQJQ
+vQmJQVJkQhG2JfJRJRn
+rTWSRSmn9tqctWHGcpQ
+KJQwvQmtSd9MVmVNc9C
+dJmfVmfBrmJVrPgTfmF
+mcTCJDHSKJRvFmKJBmv
+sTcGnpVFdPFmFsGfKPQ
+JmnjMR2gPQVmkBVQVKJ
+DcbtkgMFmQBJ92rMFrm
+QDCmQSFQmVJsGJBJmwJ
+JkQJc2mJqHJQmJjcTcm
+
+#########.#########
+#.#.#.....#.......#
+#.#.###.#.#.#######
+#.#.#.#.#...#...#.#
+#.#.#.#####.#.###.#
+#.#.#.#.#.#.......#
+#.#.#.#.#.#.#######
+#.....#...#.......#
+#.###.###.#.#######
+..#...#.........#..
+#####.###.###.#.#.#
+#.........#...#.#.#
+###.#.#######.###.#
+#.#.#.#.#.........#
+#.###.#.###.#.###.#
+#.....#.....#.#...#
+#.#############.###
+#...#.........#...#
+#########.#########
+
+
+Room "b":
+
+mJQ9nTbt9q9nJsQmQDP
+NGbpRbvVQmHbcpRkBVB
+DvmQpmQgmsSgnt2JgpJ
+QmscTcTWJBVdQwTqhTJ
+QJ2JncPQm2msmDQRQmQ
+VQTtcTqMmQmFDpRpJFV
+wTbpJnThvFrqpRhchqv
+sckJMmQcCg2D9hTntMB
+rfJnjG9nSdtpwTcJmJB
+pQmMJQJmWmFQJmQDQJw
+JscqSQMQGQwHqjSKckm
+wpJcH9qTjb9hnPKqTQV
+RnTPmBm9bvNnmFmRmRp
+mQnWc2DpFNt9MgTqbhQ
+DtcpQcpmvJ2FVKTJdmQ
+JFRnT9b9pJbkmdT9bTp
+RvgQmpFBD9HtMQRvdtP
+BFdmDtCFBFVBmBQKJFm
+JdJmkJmJQVQdn2QhQdJ
+
+#########.#########
+#.......#.........#
+#.#.###.#####.#####
+#.#.#...#.#.#.#...#
+#.#####.#.#.#####.#
+#.#.........#.#.#.#
+#.#.###.#####.#.#.#
+#.#.#.............#
+#.###.###.#########
+..#...#.......#.#..
+#########.#.###.#.#
+#.....#...#.......#
+#.#.#.#.###.###.###
+#.#.#.....#...#...#
+#######.#.#.###.#.#
+#.......#.#.#...#.#
+#.###.###.#.#.###.#
+#.#...#...#.#...#.#
+#########.#########
+
+
+Room "R":
+
+JnbcTncTnCRQRcJQJmJ
+mT2sb9cTnHCRjcnjqhk
+QmJmJQmPQpdGTtnbTcm
+gWqcfJTWJQJQJhPJRcf
+JmJcvJThTqGmDmNbhmV
+mQncqTcTcPBQwPJgTmQ
+gmQbncMmtjWkshpdmRQ
+VJPJmchnpRpJgcnctjM
+VmWcT9nMmqbqjcnJNmJ
+2mpJMmJqfQvmDcTQJms
+RQmJjbnTWcGjhTcTCr2
+gJwnfJQJWmgnQsTJQVm
+rbJQwTjnHfg9nhctmdS
+Bd9G9t9nSQBgtcmgcTk
+Vm2JQJQRWPVQVD9H9nf
+VmcTt9bvBFBQCmBVBRC
+QmncCFVmQmFsjfJFJVB
+JbtcpBdbJmprMKQmDSJ
+J2mQT2JqcMmpmwJm2wQ
+
+#########.#########
+#.#...#...........#
+#.###.#####.#####.#
+#.#...#.#.#.....#.#
+#.###.#.#.#########
+#...#.#.#.#.#.....#
+#.###.#.#.#.#.#####
+#.....#.#.........#
+#####.#.#.###.#####
+..#.........#...#..
+#.#.###.#.###.###.#
+#.#.#...#...#...#.#
+#.#####.#.#.#.###.#
+#...#...#.#.#.....#
+#.###.#.###.#####.#
+#...#.#.#.......#.#
+#.#.#.#.###########
+#.#.#.#...........#
+#########.#########
+
+
+Room "N":
+
+QmcTMJfQDjQDnQJRnTf
+wPQnjcGpKnmKcTkg9QJ
+QwPJmTqMFRcqcms2mJM
+wPFBJTchvKJsnJrnmQF
+JSBdTnfJSVQrTnjJs2B
+RhqTJQWnWqSFRTtMKcp
+rmJmQJ2QSJmgkJmNqTQ
+gTqpBmTnWkmKTqJmJQJ
+gcQJNcMQGnhjTcthGpF
+GbT2JQNnWTnPmJmQNQr
+BNcPwqnbpmJHkKPBRck
+rbMVm9tHJgbWQBwGhcJ
+BmJmQCmQRCJg9WQwmRJ
+FmTc9WJQ2FRSVgn9nhM
+KTJsCwQD9CVFBwQKtfF
+rTPFVJm2QVmJg9PmVJm
+FR2mgGcnQJQckBwPgtJ
+FrQDCBQntJDTQdmFQNm
+mJm2QJQnjbqTnTQNTcm
+
+#########.#########
+#.#.#.#.#...#...#.#
+#.#.#.#.###.#.###.#
+#.....#.#...#...#.#
+#####.#.###.#.#.#.#
+#...#.....#.#.#.#.#
+#.#####.#.#.#.###.#
+#...#.#.#...#.....#
+#.###.###.###.###.#
+..#.#.#.#.#.#...#..
+###.#.#.#.#.#.#.###
+#.#.#.........#...#
+#.#.#####.#.###.###
+#.........#...#.#.#
+#.#####.#########.#
+#...#.#.#.#.#...#.#
+#.###.#.#.#.#.###.#
+#...#...#.........#
+#########.#########
+
+
+Room "G":
+
+QnTbcntmJqMDQRcTQDm
+JmQmQchbJmqHQd9mQKJ
+FBFQJmJvQJmgJsCmKhf
+NGqjSwPwjqhHT2dpKmQ
+JQJPdtqtfmTHcmRJBQm
+FmfVQJD2gcnGQspDhjp
+KmBwCm2JQmbjcjnqcmQ
+VQvQdMmdMQHnTnJRbcS
+dbWGnhvmCmWTcnJVQJQ
+9CBQJsvmHtWQDQJVQKc
+FBFmWCgTpJFsjtGkVgm
+JQJmvQmQJRWGJFNJrhQ
+m9tcvmJGWpFwfNnbW9f
+RkJm2dcvVRqfgMJmJQV
+FJTcTncSVFsCVrqcQmC
+VQmbfmcSBFmVJg9cJmv
+VNfmKtTCJwQFspdbMDv
+FmCmvBRGbcMQwJRvQmF
+JmqckQmJNMwTcJQdQJ2
+
+#########.#########
+#.#.#.#.#.....#...#
+#.#.#.#.#####.#.###
+#.....#.#...#.....#
+#.###.#.###.###.#.#
+#.#.....#.#.....#.#
+#.#####.#.#.#######
+#.#...............#
+#.#.#####.#####.###
+..#.#.........#....
+#######.#.###.#####
+#.......#.#.....#.#
+#.#####.#####.#.#.#
+#.#.....#.....#...#
+###.###.#.#.#.#.#.#
+#...#...#.#.#.#.#.#
+#####.###.###.#.#.#
+#.....#...#...#.#.#
+#########.#########
+
+
+Room "H":
+
+QsJDmQJQ92QmJnPJRcJ
+wCQSJCVmVJhGmJr2BDm
+JvJCQSBNWmQNMBVQGqQ
+mwcqPdCmSJgnkKqn2DP
+rcMQKnSQVBgQs2QDQVJ
+gMgGpJvFwhWJFmrhnqJ
+BQJmQJvgJmVQK2wtJQm
+BRnTWnqvJW2dSmJNb2V
+VmRt2QTGbGnTkrkmFQB
+pJkmJfJkmdbPJFQBg2r
+QTnTnSmn9bvKCBrpBQF
+Qt9tThnMJBVQKHGtjGp
+mQmJQJmjbvVsCmVrJdQ
+VmcThj9TvFVJVsSw9tJ
+gc9t9TCDSQFQSmKmVmQ
+VR2JFRkBKmBDksWPK9C
+JQmnvJQvNPVgPFmVFVF
+mtnTkDnGJmFBmFmkVFV
+JkJcT2mjTMmJQjnmJQJ
+
+#########.#########
+#.#.....#.....#...#
+#.#####.###.#####.#
+#.....#...#...#.#.#
+#####.###.#.###.#.#
+#.....#.#.#.#.#...#
+#.###.#.#.#.#.#.###
+#.#.....#.#...#...#
+#.#.#.#.#.#.###.#.#
+..#.#.#.....#.#.#..
+###########.#.#.###
+#.................#
+#######.#.#.#####.#
+#.......#.#.....#.#
+###.###.###.#.#.#.#
+#...#...#.#.#.#.#.#
+#######.#.###.###.#
+#.......#.......#.#
+#########.#########
+
+
+Room "Q":
+
+JQmcPJn9bvsnJDcJQTP
+BrJQGncSVrWJmHQmQcC
+VBJfQJtSBQBmQSmFJPB
+FVmVDfJmgPQdnSBNMBV
+rkVBFJsPJVJmPBFmwSV
+VmBVBQVNMJdnqhvwtq2
+dCVFKqhQmQbnctCQhPm
+QW2FKcnfRJmDckwcMK2
+QGTWjTJN2JQmJRnPVBQ
+TGJNTJscmdSJhkJjhGq
+DpRncbkDJmgbtcnMJqf
+NbWcQdnjmgvmVQnhc9p
+Qvr9b9bQmSNmQmTfmHM
+R2BJmFrQJkQnTfJqbkF
+gfKTPBK9tmQcnSJtGMQ
+JVrfQJVBwmJfsjt2VrP
+QCmdcJmJQmQNSs2RkBF
+RGc9QJmJSVKmJFJqMVB
+QNmwmNqnjWjnmdQJpmJ
+
+#########.#########
+#...#.....#.....#.#
+###.#.#.###.#####.#
+#.#.#.#.#...#...#.#
+#.#.###.###.#.###.#
+#.#.#.#.#.....#...#
+#.#.#.#####.#.###.#
+#.#.#...#...#.....#
+#.#.#.#####.#.#.#.#
+......#...#.#.#.#..
+#.#######.###.#.#.#
+#.....#.....#.#.#.#
+#.#.#######.#####.#
+#.#.#.#.#...#...#.#
+#.###.#.#.###.#.#.#
+#.#.......#...#.#.#
+#######.###.#######
+#.................#
+#########.#########
+
+
+Room "g":
+
+JQJmQMJRTqmQmQDJQJm
+VgpBmNvgcJDkdCBQBr2
+dHmBgQBgnJBmQFgkgjQ
+mSspgmFBRJVNCwHnhQJ
+QGjtjJBFBmVmrcjTQJB
+RqJmQcjqHhkVBsPJDhk
+rQDfQtnPNPDkVFdjhtJ
+FQJgMmQNMBrnkVDcMKP
+KqnSmJhMVrHcTHGQVFJ
+G9mKPJThHprTmBrJQJR
+BKmFJmfQHJrTfQrbQD2
+VBRCQnGbhmgPdMJwtqQ
+QVBFQcvrbMJwQKTfNcQ
+DCQVmbSmVdcfJdQNcTm
+JQmSsvrfKtfrW9tmsnQ
+mbcCJVBJBVFVBmKtjtm
+RkD2DSmJCQmBVskJsjm
+rJgMVBsnHfD2FJmtWbP
+Qm2JQmJmkVJQqcJQmQm
+
+#########.#########
+#...#.#...#...#...#
+#.###.#.###.#####.#
+#...#...#.#.#.#...#
+###.#.###.#.#.#.###
+#...#.#.#.#.#.#.#.#
+#.###.#.#.#.#.#.#.#
+#...#...#.#.#.#...#
+#.#####.#.#.#.#.###
+..#.#.#.......#.#..
+###.#.###.#####.#.#
+#...........#.#...#
+#######.#.#.#.###.#
+#.#.....#.#.......#
+#.###.#.#.###.#.###
+#.....#.#.#...#...#
+###.#.#.#####.#####
+#...#.#...#.......#
+#########.#########
+
+
+Room "V":
+
+RcTMQJRQmKmsmstnTJm
+NJmhCwHJVBDhn2mQJDp
+JmJTSmVQdSKcnTQFwvQ
+FdMJNSK2DqhcTmQFmFV
+FQNCQKpJgmDncQNqCBF
+BFQjCBmHqnWncfQMVFB
+dhPJjqtpsJNfJpQqSdv
+QnHbfmjtjcJNJQmnvmF
+mfJQgcTWncTnTpmbjqv
+Pw9tpstWnctnmJtCRnW
+rPmFDSQK9PJRJQmVwMF
+FmQpFVQvBdbWnjmQRvJ
+rQJc2Bm2gQFK9nbmQKM
+FQ9tchcfVJSFdJmJ9SB
+JmCrbtJFmQ2KtbnJBmF
+mbCBmgfKtQmCVwcJFRk
+QSJgMFVQJm9vrtJmvgM
+DHPBmFKbTQFJFrfDCBV
+JQJwmQJdcMdQJQmQJmQ
+
+#########.#########
+#.#.#.#.#.....#...#
+#.#.#.#.#####.###.#
+#...#.#.........#.#
+###.#.#####.#####.#
+#...#...#...#.#.#.#
+#.###.#####.#.#.#.#
+#...#.#.......#.#.#
+#.###.#.#######.#.#
+..#.........#......
+###.###.###.#.#.#.#
+#...#.....#.#.#.#.#
+###.###.#####.#.#.#
+#...#.......#.#.#.#
+#.#.#.#.###.#####.#
+#.#.#.#...#...#...#
+#.###.###.#.#####.#
+#.#...#...#.#.....#
+#########.#########
+
+
+Room "9":
+
+DnfJQJMQJSsTQJQRTnM
+KmJBwcvdcWCRJBgjJQm
+dfmFQfFJmSmFDhq9nkm
+QBFBQwGqmNTkrmJwJQB
+wCdCrQVmsJQJKckJmBF
+QNchvQCBFQNHjJQK2VF
+dbcthPBFwCmVQJBKJK2
+DCQkJqvBQVBVrCKjchQ
+VJQtcTjqjHjhkrWctnQ
+2QJkJmJPsH9nQJdmwfR
+mgcTCwMVmBK9ctbTMg2
+NkmPFJhGbpBwmQJQmNM
+QMRjht9CNJg9bcbWtQm
+mwCmbvFKtPJQwMBmwbQ
+NThMFVQFVN9cQJKbQgP
+J9nSFVmCgmw9JmJFQCJ
+JvQ2VmQkr9MdcGmNQgM
+m2QnHfJmSJrnQwmRJmJ
+Jncn2mwnjfdncTnqcTQ
+
+#########.#########
+#.#.......#.#.#...#
+#.#########.#.#.###
+#.#.#...#.........#
+#.#.###.#.#########
+#.........#.#.....#
+#.#######.#.#.###.#
+#.#.............#.#
+#.#######.#######.#
+..#.#...........#..
+###.#.###.#########
+#.....#...........#
+###.###.###.#.#####
+#...#...#...#.....#
+#####.#.#.#.#######
+#...#.#.#.#.......#
+###.###.###.#.#####
+#.........#.#.....#
+#########.#########
+
+
+Room "B":
+
+JQnTfQmJs2JmctJmtnf
+BmQmvFgjpQCDmFJmBQm
+FBFRkBrTnmwSQFr2VFJ
+NvgpmdCmJQMFBKqQBFB
+mBFmVmWjkJFBgpDmVBF
+wqGkdnCDJNSVBmgQFBF
+QJrJQfNSmQVFVgqc2FV
+K2VmJCJhvBFwCrbTPFV
+rTqvmHncSVFmBFwJmFB
+HtfQD2mJvwWjqjnQmGH
+BQgPmQHnHbHcbTcmQ2F
+gPmJQc2svFVDHnTPQTv
+BmJnt9TvVFmBrcmdPQS
+rTtMVQRSBwJQdcbJVRC
+VJCVJRSBrb9t9JgQFmF
+KmBmDCFQFJmBQJdJwmQ
+gJQRkmQDhmQWbGt9btm
+dMQpJc9vRctvQJFQVrJ
+QqTmQT2JQspNnJNJmdJ
+
+#########.#########
+#.#.#.....#...#.#.#
+#.#.###.###.###.#.#
+#.....#...#.#...#.#
+###.###.###.#.###.#
+#.#.#.....#.#...#.#
+#.#.###.###.#.###.#
+#.....#.#.........#
+#####.#.#.#.#######
+..#.......#.....#..
+#.#.#.#.###.#.#.#.#
+#.#.#.#.#...#.#.#.#
+#.###.###.#.#.#.#.#
+#.#.....#.#.#.#.#.#
+#.#.#.#.###.#.#.#.#
+#.#.#.#...#.#.#.#.#
+#.###.#####.#.###.#
+#.#.....#...#.#...#
+#########.#########
+
+
+Room "P":
+
+QMJnTcnfJgQsTnbcTcQ
+mwTtctnHGWtG9JNnmQm
+KPmJm2QSVJQJrtTfRkF
+mwhPmntkJscQVdQmVDk
+JQnSJPmJcGcJmscTkKm
+NcnCQqcPQFQmJKnTnkJ
+RmJhcMJvwSdjSgQDQJv
+FQJmMNnvspmJghnqQmF
+NSwnhbTGHnjhjcntmwS
+MVmQc2m2gfms9TmwcJg
+rGjnTcTnCNWpJDTcQmV
+VBQTncbtpDG9bqTMmGC
+JmRfDnkQDSFBrtfQDCF
+D9prpR9tSmFBFJgPBVB
+VFJQmpQFrfJFgPmQVQF
+QJw9ntTCVFskJBQtGfB
+RcT2QWJmQJdmsHPJFBm
+FmbcnWMmDnbQJQdQFdM
+JQ2mTkdjhPdncnTJNJm
+
+#########.#########
+#...#.......#.#...#
+###.#.#.#.###.###.#
+#.....#.#...#...#.#
+#############.###.#
+#.........#...#.#.#
+#########.###.#.#.#
+#.........#.#...#.#
+#.###.#.#.#.#.###.#
+..#...#.#.....#....
+#.###.###.###.###.#
+#.#.....#.#...#...#
+#######.#####.#.#.#
+#.#.....#.....#.#.#
+#.#####.###.#.#.###
+#.......#...#.#...#
+#.#####.#####.#.###
+#.....#.#.....#...#
+#########.#########
+
+
+Room "f":
+
+mcTcTcPJ9CmTMJsJmQm
+JcMmTcjcpQJmdvgmFBF
+mJCJmJQnc9G2QSgcpFB
+KTCVwCQfJSJQcvVQDhp
+QJqhMwPFQWQJRh2NvmQ
+QJcTGtHCQVQWqcmJSFB
+BJmnkFVwSFQVmJmJHqp
+Nqcb92BQjvdSVBVDhQJ
+mtb2BQkJcqnHjhqhJQV
+cCQmkQJQtbtWcbmJbSK
+DpQfQhjnSBVKMdJR2rv
+QmQqnMQPVmJBwtJmJmF
+QCJnbSsCVmbvmr9thfQ
+QjTPJwkghfBrvmFwMNf
+JPJrbc9qfQBFdMgMVJB
+mvdpVQkDSQSrQVQBwpJ
+QKcbWPJkrQBrJrmg9bM
+r2mvFgPRvJCVRGMBFmB
+QmT2mQJQmRpmQmQmNJQ
+
+#########.#########
+#.#...#.#.#.....#.#
+#.###.#.#.#.#####.#
+#.#.......#.#...#.#
+#.###.#####.#.###.#
+#.....#.....#.#.#.#
+#.#########.#.#.#.#
+#.#.............#.#
+###.###.###.#####.#
+....#.#.#.......#..
+#####.###.#.#.###.#
+#...#.....#.#...#.#
+#.#.#####.#.#.###.#
+#.#.......#.#...#.#
+###.#.#.###.#.#.###
+#...#.#.#.#.#.#...#
+###.###.#.###.#.#.#
+#...#...#.....#.#.#
+#########.#########
+</script>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const EXPANSIONS = 8, START = 'T';
+const DR = [-1, 0, 1, 0], DC = [0, 1, 0, -1];   // doors: 0 N, 1 E, 2 S, 3 W
+
+let data, phases = [], cur = 0, shown = 0, pathShown = 0, hold = 0, playing = true, acc = 0;
+let cellCanvas = null, cellImg = null;
+
+// ------------------------------------------------------------- parsing & solving
+function parse(raw) {
+  const lines = raw.split(/\r?\n/).filter(l => l.trim() !== '');
+  const n = lines[1].length, plan = {}, maze = {}, names = [];
+  for (let i = 0; i < lines.length; i += 1 + 2 * n) {
+    const name = lines[i].split('"')[1];
+    names.push(name);
+    plan[name] = lines.slice(i + 1, i + 1 + n);
+    maze[name] = lines.slice(i + 1 + n, i + 1 + 2 * n);
+  }
+  return { n, plan, maze, names };
+}
+
+// door-to-door distances inside one maze (Infinity = not connected)
+function mazeTable(m) {
+  const s = m.length, h = s >> 1, doors = [[0, h], [h, s - 1], [s - 1, h], [h, 0]];
+  return doors.map(([r0, c0]) => {
+    const dist = new Int32Array(s * s).fill(-1), q = [r0 * s + c0];
+    dist[q[0]] = 0;
+    for (let qi = 0; qi < q.length; qi++) {
+      const r = (q[qi] / s) | 0, c = q[qi] % s;
+      for (let k = 0; k < 4; k++) {
+        const rr = r + DR[k], cc = c + DC[k];
+        if (rr < 0 || cc < 0 || rr >= s || cc >= s || m[rr][cc] !== '.' || dist[rr * s + cc] >= 0) continue;
+        dist[rr * s + cc] = dist[q[qi]] + 1; q.push(rr * s + cc);
+      }
+    }
+    return doors.map(([r, c]) => dist[r * s + c] < 0 ? Infinity : dist[r * s + c]);
+  });
+}
+
+class Heap {
+  constructor() { this.a = []; }
+  push(d, v) { const a = this.a; a.push([d, v]); let i = a.length - 1;
+    while (i > 0) { const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } }
+  pop() { const a = this.a, top = a[0], last = a.pop();
+    if (a.length) { a[0] = last; let i = 0;
+      for (;;) { const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l < a.length && a[l][0] < a[m][0]) m = l; if (r < a.length && a[r][0] < a[m][0]) m = r;
+        if (m === i) break; [a[m], a[i]] = [a[i], a[m]]; i = m; } }
+    return top; }
+  get size() { return this.a.length; }
+}
+
+// Dijkstra over an n x n plan of 4-door gadgets. node = (r*n + c)*4 + door.
+// Returns settle order (with predecessors) so the page can replay it.
+function gadgetDijkstra(plan, tables, sources, targetFn) {
+  const n = plan.length, N = n * n * 4;
+  const dist = new Float64Array(N).fill(Infinity), pred = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+  const heap = new Heap(), order = [];
+  for (const s of sources) { dist[s] = 0; heap.push(0, s); }
+  let target = -1;
+  while (heap.size) {
+    const [d, u] = heap.pop();
+    if (done[u]) continue;
+    done[u] = 1; order.push(u);
+    if (targetFn && targetFn(u)) { target = u; break; }
+    const door = u & 3, cell = u >> 2, r = (cell / n) | 0, c = cell % n, t = tables[plan[r][c]];
+    for (let b = 0; b < 4; b++) {
+      const v = (cell << 2) | b, nd = d + t[door][b];
+      if (nd < dist[v]) { dist[v] = nd; pred[v] = u; heap.push(nd, v); }
+    }
+    const rr = r + DR[door], cc = c + DC[door];
+    if (rr >= 0 && cc >= 0 && rr < n && cc < n) {
+      const v = ((rr * n + cc) << 2) | ((door + 2) & 3), nd = d + 1;
+      if (nd < dist[v]) { dist[v] = nd; pred[v] = u; heap.push(nd, v); }
+    }
+  }
+  return { dist, pred, order, target };
+}
+
+const mid = n => n >> 1;
+function borderNode(n, side, i) {
+  const [r, c] = side === 0 ? [0, i] : side === 1 ? [i, n - 1] : side === 2 ? [n - 1, i] : [i, 0];
+  return ((r * n + c) << 2) | side;
+}
+
+function levelUp(tables) {
+  const { n, plan, names } = data, next = {};
+  for (const name of names) {
+    next[name] = [0, 1, 2, 3].map(a => {
+      const res = gadgetDijkstra(plan[name], tables, [borderNode(n, a, mid(n))]);
+      return [0, 1, 2, 3].map(b => res.dist[borderNode(n, b, mid(n))]);
+    });
+  }
+  return next;
+}
+
+function solve() {
+  const { n, plan, maze, names } = data, P = plan[START];
+  phases = [];
+  // level 0: plain BFS over the real cells of T's plan deployed in mundane mode
+  const M = n * n, open = new Uint8Array(M * M);
+  for (let r = 0; r < M; r++) for (let c = 0; c < M; c++)
+    open[r * M + c] = maze[P[(r / n) | 0][(c / n) | 0]][r % n][c % n] === '.' ? 1 : 0;
+  const dist = new Int32Array(M * M).fill(-1), par = new Int32Array(M * M).fill(-1), q = [];
+  for (let r = 0; r < M; r++) if (open[r * M]) { dist[r * M] = 0; q.push(r * M); }
+  let end = -1;
+  for (let qi = 0; qi < q.length; qi++) {
+    const u = q[qi], r = (u / M) | 0, c = u % M;
+    if (c === M - 1) { end = u; q.length = qi + 1; break; }
+    for (let k = 0; k < 4; k++) {
+      const rr = r + DR[k], cc = c + DC[k];
+      if (rr < 0 || cc < 0 || rr >= M || cc >= M) continue;
+      const v = rr * M + cc;
+      if (!open[v] || dist[v] >= 0) continue;
+      dist[v] = dist[u] + 1; par[v] = u; q.push(v);
+    }
+  }
+  const path = [];
+  for (let u = end; u >= 0; u = par[u]) path.push(u);
+  path.reverse();
+  phases.push({ type: 'cells', level: 0, M, open, order: q, dist, path, answer: end >= 0 ? dist[end] : NaN });
+
+  // levels 1..8: Dijkstra over T's plan where each square is a level-k gadget
+  let tables = {};
+  for (const name of names) tables[name] = mazeTable(maze[name]);
+  for (let k = 1; k <= EXPANSIONS; k++) {
+    tables = levelUp(tables);
+    const sources = [...Array(n).keys()].map(i => borderNode(n, 3, i));
+    const isTarget = u => (u & 3) === 1 && ((u >> 2) % n) === n - 1;
+    const res = gadgetDijkstra(P, tables, sources, isTarget);
+    const nodes = [];
+    for (let u = res.target; u >= 0; u = res.pred[u]) nodes.push(u);
+    nodes.reverse();
+    phases.push({ type: 'gadget', level: k, tables, order: res.order, dist: res.dist, pred: res.pred,
+                  path: nodes, answer: res.dist[res.target] });
+  }
+}
+
+// ------------------------------------------------------------- state
+function load() {
+  data = parse($('input-' + $('dataset').value).textContent);
+  solve();
+  restart();
+}
+function restart() { cur = 0; startPhase(); }
+function startPhase() {
+  shown = 0; pathShown = 0; hold = 0;
+  const ph = phases[cur];
+  if (ph.type === 'cells') {
+    cellCanvas = document.createElement('canvas');
+    cellCanvas.width = cellCanvas.height = ph.M;
+    const c2 = cellCanvas.getContext('2d');
+    cellImg = c2.createImageData(ph.M, ph.M);
+    const px = cellImg.data;
+    for (let i = 0; i < ph.M * ph.M; i++) {
+      const [r, g, b] = ph.open[i] ? [42, 42, 74] : [16, 16, 34];
+      px[4 * i] = r; px[4 * i + 1] = g; px[4 * i + 2] = b; px[4 * i + 3] = 255;
+    }
+    c2.putImageData(cellImg, 0, 0);
+  }
+  update();
+}
+const fmt = x => Number.isFinite(x) ? x.toLocaleString('en-US') : '-';
+
+function width(k) { return Math.pow(data.n, k + 2); }
+
+function advance(nSteps) {
+  const ph = phases[cur];
+  if (shown < ph.order.length) {
+    const to = Math.min(ph.order.length, shown + nSteps);
+    if (ph.type === 'cells') paintCells(ph, shown, to, false);
+    shown = to;
+  } else if (pathShown < ph.path.length) {
+    const to = Math.min(ph.path.length, pathShown + Math.max(1, Math.ceil(nSteps / 4)));
+    if (ph.type === 'cells') paintCells(ph, pathShown, to, true);
+    pathShown = to;
+  } else if (cur < phases.length - 1) {
+    if (++hold > 50) { cur++; startPhase(); return; }
+  }
+  update();
+}
+
+function paintCells(ph, from, to, isPath) {
+  const px = cellImg.data, maxD = ph.answer || 1;
+  for (let i = from; i < to; i++) {
+    const u = isPath ? ph.path[i] : ph.order[i];
+    let rgb;
+    if (isPath) rgb = [255, 255, 102];
+    else { const t = ph.dist[u] / maxD; rgb = [0, Math.round(110 + 94 * (1 - t)), Math.round(60 * t)]; }
+    px[4 * u] = rgb[0]; px[4 * u + 1] = rgb[1]; px[4 * u + 2] = rgb[2];
+  }
+  cellCanvas.getContext('2d').putImageData(cellImg, 0, 0);
+}
+
+function finishAll() {
+  cur = phases.length - 1; startPhase();
+  const ph = phases[cur]; shown = ph.order.length; pathShown = ph.path.length; update();
+}
+
+function update() {
+  const ph = phases[cur], n = data.n;
+  $('level').textContent = `${ph.level} / ${EXPANSIONS}`;
+  $('width').textContent = fmt(width(ph.level)) + ' cells';
+  $('unit').textContent = ph.type === 'cells' ? '1 cell' : `${fmt(Math.pow(n, ph.level))}² rooms`;
+  $('settled').textContent = `${fmt(shown)} / ${fmt(ph.order.length)}`;
+  const last = shown ? ph.order[shown - 1] : -1;
+  $('front').textContent = last >= 0 ? fmt(ph.dist[last]) : '-';
+  const final = phases[phases.length - 1];
+  const doneAll = cur === phases.length - 1 && pathShown === ph.path.length;
+  $('answer').textContent = doneAll ? `Part 1: ${fmt(final.answer)}`
+    : (pathShown === ph.path.length && shown === ph.order.length ? `${ph.level} exp: ${fmt(ph.answer)}` : '-');
+  $('levels').innerHTML = phases.map((p, i) => {
+    const complete = i < cur || (i === cur && pathShown === p.path.length && shown === p.order.length);
+    const cls = i === phases.length - 1 && complete ? 'final' : i === cur ? 'cur' : complete ? 'done' : '';
+    return `<div class="lvl ${cls}"><span>${p.level} exp</span><span>${complete ? fmt(p.answer) : '…'}</span></div>`;
+  }).join('');
+}
+
+// ------------------------------------------------------------- drawing
+function roomColor(ch) {
+  let h = 0; for (const c of ch) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
+}
+
+function draw() {
+  const W = cv.width = innerWidth, H = cv.height = innerHeight;
+  ctx.fillStyle = '#0f0f23'; ctx.fillRect(0, 0, W, H);
+  if (!phases.length) return;
+  const ph = phases[cur];
+  const x0 = 330, x1 = W - 330, y0 = 40, y1 = H - 100;
+  const size = Math.max(100, Math.min(x1 - x0, y1 - y0));
+  const ox = Math.round((x0 + x1 - size) / 2), oy = Math.round((y0 + y1 - size) / 2);
+  ctx.fillStyle = '#777799'; ctx.font = '13px Consolas, monospace'; ctx.textAlign = 'center';
+  ctx.fillText(ph.type === 'cells' ? `room ${START}'s plan as mazes: BFS over single cells`
+    : `each square = ${fmt(Math.pow(data.n, ph.level))}² rooms acting as one 4-door room`,
+    ox + size / 2, oy + size + 22);
+  ctx.textAlign = 'left';
+  if (ph.type === 'cells') drawCells(ph, ox, oy, size); else drawGadgets(ph, ox, oy, size);
+  // entry / exit markers
+  ctx.fillStyle = '#00cc00'; ctx.font = 'bold 13px Segoe UI'; ctx.textAlign = 'left';
+  ctx.fillText('◀ enter anywhere on the left edge', ox, oy - 10);
+  ctx.fillStyle = '#ffff66'; ctx.textAlign = 'right';
+  ctx.fillText('exit anywhere on the right edge ▶', ox + size, oy - 10); ctx.textAlign = 'left';
+}
+
+function drawCells(ph, ox, oy, size) {
+  const s = Math.floor(size / ph.M) || 1, S = s * ph.M;
+  ctx.imageSmoothingEnabled = false;
+  const fx = ox + (size - S) / 2, fy = oy + (size - S) / 2;
+  ctx.drawImage(cellCanvas, fx, fy, S, S);
+  // room boundaries
+  ctx.strokeStyle = 'rgba(80,80,140,0.5)'; ctx.lineWidth = 1;
+  const n = data.n, rs = S / n;
+  ctx.beginPath();
+  for (let i = 0; i <= n; i++) {
+    ctx.moveTo(fx + i * rs, fy); ctx.lineTo(fx + i * rs, fy + S);
+    ctx.moveTo(fx, fy + i * rs); ctx.lineTo(fx + S, fy + i * rs);
+  }
+  ctx.stroke();
+}
+
+function doorPoint(n, B, ox, oy, node) {
+  const door = node & 3, cell = node >> 2, r = (cell / n) | 0, c = cell % n;
+  const x = ox + c * B, y = oy + r * B, ins = Math.max(1.5, B * 0.08);
+  return door === 0 ? [x + B / 2, y + ins] : door === 1 ? [x + B - ins, y + B / 2]
+       : door === 2 ? [x + B / 2, y + B - ins] : [x + ins, y + B / 2];
+}
+
+// stroke the route from door a to door b inside a block (curve through the middle area)
+function gadgetCurve(n, B, ox, oy, u, v) {
+  const [ax, ay] = doorPoint(n, B, ox, oy, u), [bx, by] = doorPoint(n, B, ox, oy, v);
+  const cell = u >> 2, r = (cell / n) | 0, c = cell % n, cx = ox + c * B + B / 2, cy = oy + r * B + B / 2;
+  ctx.moveTo(ax, ay);
+  ctx.quadraticCurveTo(cx, cy, bx, by);
+}
+
+function drawGadgets(ph, ox, oy, size) {
+  const n = data.n, P = data.plan[START], B = size / n;
+  // blocks
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const ch = P[r][c], x = ox + c * B, y = oy + r * B;
+    ctx.fillStyle = `hsl(${roomColor(ch)}, 25%, 13%)`;
+    ctx.fillRect(x + 1, y + 1, B - 2, B - 2);
+    ctx.strokeStyle = '#2a2a50'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, B - 1, B - 1);
+    if (B >= 22) {
+      ctx.fillStyle = 'rgba(160,160,200,0.35)'; ctx.font = `${Math.floor(B * 0.35)}px Consolas`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(ch, x + B / 2, y + B / 2); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    }
+    // which doors of this block connect
+    const t = ph.tables[ch], base = (r * n + c) << 2;
+    ctx.strokeStyle = 'rgba(120,120,190,0.45)'; ctx.lineWidth = Math.max(1, B * 0.06);
+    ctx.beginPath();
+    for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++)
+      if (Number.isFinite(t[a][b])) gadgetCurve(n, B, ox, oy, base | a, base | b);
+    ctx.stroke();
+  }
+  // settled nodes: draw the edge from each node's predecessor
+  const lw = Math.max(1.5, B * 0.09);
+  const drawEdge = (u, v) => {
+    if ((u >> 2) === (v >> 2)) gadgetCurve(n, B, ox, oy, u, v);
+    else { const [ax, ay] = doorPoint(n, B, ox, oy, u), [bx, by] = doorPoint(n, B, ox, oy, v); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); }
+  };
+  ctx.strokeStyle = '#00cc00'; ctx.lineWidth = lw; ctx.beginPath();
+  for (let i = 0; i < shown; i++) { const v = ph.order[i], u = ph.pred[v]; if (u >= 0) drawEdge(u, v); }
+  ctx.stroke();
+  ctx.fillStyle = '#00cc00';
+  for (let i = 0; i < shown; i++) {
+    const [x, y] = doorPoint(n, B, ox, oy, ph.order[i]);
+    ctx.beginPath(); ctx.arc(x, y, lw * 0.9, 0, 7); ctx.fill();
+  }
+  // frontier highlight
+  if (shown && shown < ph.order.length) {
+    const [x, y] = doorPoint(n, B, ox, oy, ph.order[shown - 1]);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, lw * 2, 0, 7); ctx.fill();
+  }
+  // shortest path
+  if (pathShown > 1) {
+    ctx.strokeStyle = '#ffff66'; ctx.lineWidth = lw * 2; ctx.lineCap = 'round'; ctx.beginPath();
+    for (let i = 1; i < pathShown; i++) drawEdge(ph.path[i - 1], ph.path[i]);
+    ctx.stroke(); ctx.lineCap = 'butt';
+  }
+}
+
+function loop() {
+  if (playing && phases.length) {
+    const ph = phases[cur];
+    // scale so every phase takes a few seconds at the default speed
+    acc += +$('speed').value / 30 * Math.max(0.25, ph.order.length / 240);
+    const k = Math.floor(acc); acc -= k;
+    if (k) advance(k);
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+$('dataset').onchange = load;
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+$('reset').onclick = restart;
+$('finish').onclick = finishAll;
+load();
+loop();
+</script>
+</body>
+</html>

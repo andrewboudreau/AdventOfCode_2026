@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advent of Code 2026 - Visualizations</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #0f0f23; color: #ccc; margin: 0; padding: 40px 20px; min-height: 100vh; }
+  .container { max-width: 1100px; margin: 0 auto; }
+  h1 { text-align: center; color: #00cc00; font-size: 2.5em; margin-bottom: 10px; text-shadow: 0 0 12px rgba(0,204,0,0.5); }
+  .subtitle { text-align: center; color: #888; margin-bottom: 40px; }
+  a { color: #66aaff; text-decoration: none; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+  .card { background: rgba(255,255,255,0.04); border: 1px solid #333366; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; transition: transform 0.2s, box-shadow 0.2s; }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+  .card h2 { color: #ffff66; margin: 10px 0; font-size: 1.3em; font-weight: 600; }
+  .card video { width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: #000; margin: 0 0 14px; border: 1px solid #333366; }
+  .card p { color: #aaa; margin: 0 0 18px; line-height: 1.5; flex: 1; }
+  .tag { background: rgba(0,204,0,0.15); color: #00cc00; padding: 3px 10px; border-radius: 20px; font-size: 0.8em; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .stars { color: #ffff66; font-size: 0.85em; }
+  .buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+  .buttons a { background: #1c6b1c; color: #fff; padding: 9px 16px; border-radius: 6px; font-weight: 500; }
+  .buttons a:hover { background: #00cc00; color: #0f0f23; }
+  .buttons a.alt { background: #2a2a55; }
+  .buttons a.alt:hover { background: #ffff66; color: #0f0f23; }
+  footer { text-align: center; margin-top: 50px; color: #666; font-size: 0.9em; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>Advent of Code 2026</h1>
+    <p class="subtitle">Every puzzle solved in C#, with an interactive visualization and a short narrated video | <a href="https://github.com/andrewboudreau/AdventOfCode_2026">Source on GitHub</a></p>
+    <div class="cards">
+      <div class="card">
+        <div class="top"><span class="tag">Day 1</span><span class="stars">Parts 1 & 2</span></div>
+        <h2>Dusty Shed</h2>
+        <video controls preload="none" poster="Day01/video/poster.jpg" src="Day01/video/Day01.mp4"></video>
+        <p>The Elves have a list of container ID numbers, one per line. Find the three IDs that appear most often, and multiply them together.</p>
+        <div class="buttons"><a href="Day01/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day01">Solution &amp; notes</a></div>
+      </div>
+      <div class="card">
+        <div class="top"><span class="tag">Day 2</span><span class="stars">Parts 1 & 2</span></div>
+        <h2>Fulminating Farmland</h2>
+        <video controls preload="none" poster="Day02/video/poster.jpg" src="Day02/video/Day02.mp4"></video>
+        <p>A farm robot walks along an endless line of waypoints whose colours cycle red, orange, yellow, green, blue, violet (roygbv). It starts on a red one.</p>
+        <div class="buttons"><a href="Day02/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day02">Solution &amp; notes</a></div>
+      </div>
+      <div class="card">
+        <div class="top"><span class="tag">Day 3</span><span class="stars">Parts 1 & 2</span></div>
+        <h2>Foggy Forest</h2>
+        <video controls preload="none" poster="Day03/video/poster.jpg" src="Day03/video/Day03.mp4"></video>
+        <p>The input is a map of a forest: # is a tree and . is open ground. Planted forests give themselves away with trees that sit on the corners of perfect squares.</p>
+        <div class="buttons"><a href="Day03/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day03">Solution &amp; notes</a></div>
+      </div>
+      <div class="card">
+        <div class="top"><span class="tag">Day 4</span><span class="stars">Parts 1 & 2</span></div>
+        <h2>Perilous Pier</h2>
+        <video controls preload="none" poster="Day04/video/poster.jpg" src="Day04/video/Day04.mp4"></video>
+        <p>Each input line is a damaged barcode: a string of colour letters (r o y g b v) where unreadable colours are ?.</p>
+        <div class="buttons"><a href="Day04/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day04">Solution &amp; notes</a></div>
+      </div>
+      <div class="card">
+        <div class="top"><span class="tag">Day 5</span><span class="stars">Parts 1 & 2</span></div>
+        <h2>Rhythmic Factory</h2>
+        <video controls preload="none" poster="Day05/video/poster.jpg" src="Day05/video/Day05.mp4"></video>
+        <p>A strange microwave shows a number, starting at 0, and has a handful of unusual buttons (the input is the list of buttons):</p>
+        <div class="buttons"><a href="Day05/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day05">Solution &amp; notes</a></div>
+      </div>
+      <div class="card">
+        <div class="top"><span class="tag">Day 6</span><span class="stars">Parts 1 & 2</span></div>
+        <h2>Obscured Airfield</h2>
+        <video controls preload="none" poster="Day06/video/poster.jpg" src="Day06/video/Day06.mp4"></video>
+        <p>A new airfield lighting system is a square grid of lights, each wired to its up/down/left/right neighbours.</p>
+        <div class="buttons"><a href="Day06/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day06">Solution &amp; notes</a></div>
+      </div>
+      <div class="card">
+        <div class="top"><span class="tag">Day 7</span><span class="stars">Parts 1 & 2</span></div>
+        <h2>Lava Flows</h2>
+        <video controls preload="none" poster="Day07/video/poster.jpg" src="Day07/video/Day07.mp4"></video>
+        <p>An emergency shovel is hidden somewhere, and the directions to it are a long list of named 2D locations.</p>
+        <div class="buttons"><a href="Day07/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day07">Solution &amp; notes</a></div>
+      </div>
+      <div class="card">
+        <div class="top"><span class="tag">Day 8</span><span class="stars">Parts 1 & 2</span></div>
+        <h2>Word Pass</h2>
+        <video controls preload="none" poster="Day08/video/poster.jpg" src="Day08/video/Day08.mp4"></video>
+        <p>The input is a short seed string plus two numbers: where a password starts (1-based) and how long it is.</p>
+        <div class="buttons"><a href="Day08/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day08">Solution &amp; notes</a></div>
+      </div>
+      <div class="card">
+        <div class="top"><span class="tag">Day 9</span><span class="stars">Parts 1 & 2</span></div>
+        <h2>Peaceful Parlor</h2>
+        <video controls preload="none" poster="Day09/video/poster.jpg" src="Day09/video/Day09.mp4"></video>
+        <p>The input is a grid sketch of a damaged circuit board.</p>
+        <div class="buttons"><a href="Day09/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day09">Solution &amp; notes</a></div>
+      </div>
+      <div class="card">
+        <div class="top"><span class="tag">Day 10</span><span class="stars">Parts 1 & 2</span></div>
+        <h2>Icy Expanse</h2>
+        <video controls preload="none" poster="Day10/video/poster.jpg" src="Day10/video/Day10.mp4"></video>
+        <p>The input is a set of small grid mazes (&quot;regions&quot;) separated by blank lines. Each region has walls, open floor, some robots and some shelters.</p>
+        <div class="buttons"><a href="Day10/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day10">Solution &amp; notes</a></div>
+      </div>
+      <div class="card">
+        <div class="top"><span class="tag">Day 11</span><span class="stars">Parts 1 & 2</span></div>
+        <h2>Sprawling Warehouse</h2>
+        <video controls preload="none" poster="Day11/video/poster.jpg" src="Day11/video/Day11.mp4"></video>
+        <p>The input is a program for a tiny machine with a single register, the accumulator.</p>
+        <div class="buttons"><a href="Day11/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day11">Solution &amp; notes</a></div>
+      </div>
+      <div class="card">
+        <div class="top"><span class="tag">Day 12</span><span class="stars">Parts 1 & 2</span></div>
+        <h2>Unfathomable Workshop</h2>
+        <video controls preload="none" poster="Day12/video/poster.jpg" src="Day12/video/Day12.mp4"></video>
+        <p>The workshop is described by a list of room types.</p>
+        <div class="buttons"><a href="Day12/visualize.html">Launch Visualizer</a><a class="alt" href="https://github.com/andrewboudreau/AdventOfCode_2026/tree/main/Day12">Solution &amp; notes</a></div>
+      </div>
+    </div>
+    <footer><p>Solutions in C# | <a href="https://adventofcode.com/2026">Advent of Code 2026</a></p></footer>
+  </div>
+</body>
+</html>

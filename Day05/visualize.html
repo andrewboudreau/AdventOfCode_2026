@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 5: Rhythmic Factory - Visualization</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0f0f23; color: #ccc; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  .panel { position: absolute; background: rgba(0,0,0,0.75); border: 1px solid #333366; border-radius: 10px; padding: 14px 16px; }
+  #info { top: 12px; left: 12px; width: 300px; }
+  #board { top: 12px; right: 12px; width: 240px; }
+  #controls { bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; }
+  h3 { margin: 0 0 8px; color: #00cc00; font-weight: 600; }
+  h4 { margin: 0 0 8px; color: #ffff66; font-weight: 600; }
+  .row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 14px; }
+  .row span:last-child { color: #fff; font-family: Consolas, monospace; }
+  .btn { font-family: Consolas, monospace; font-size: 15px; display: flex; justify-content: space-between; padding: 3px 8px; margin: 2px 0; border-radius: 4px; border-left: 4px solid; }
+  .btn.on { background: rgba(255,255,102,0.18); color: #ffff66; }
+  .btn span:last-child { color: #888; font-size: 12px; }
+  button, select { background: #1c1c3a; color: #ccc; border: 1px solid #444477; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover { border-color: #00cc00; color: #fff; }
+  #answer { margin-top: 10px; font-family: Consolas, monospace; font-size: 22px; color: #ffff66; }
+  #press { font-family: Consolas, monospace; font-size: 15px; color: #fff; min-height: 20px; margin-top: 6px; }
+  p.small { font-size: 13px; color: #888; margin: 6px 0 0; line-height: 1.4; }
+  a { color: #66aaff; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="info" class="panel">
+  <h3>Day 5: Rhythmic Factory</h3>
+  <div class="row"><span>Press round</span><span id="round">-</span></div>
+  <div class="row"><span>Distinct values found</span><span id="found">1</span></div>
+  <div class="row"><span>Sum of distinct values</span><span id="sum">0</span></div>
+  <div id="press">&nbsp;</div>
+  <div id="answer">-</div>
+  <p class="small">Breadth-first search from 0. Each column holds the values first reached with that many presses.
+    Every round presses every button on every value from the previous column; a new value pops in with an edge from
+    the press that found it, while an already-known result just flashes grey. Part 1 sums every distinct value.
+    Part 2 allows any number of presses but caps the screen at 9999, so the search runs until nothing new appears;
+    every possible screen value is one cell of a 100&times;100 grid, coloured by how many presses it needed.
+    <br><a href="https://adventofcode.com/2026/day/5">Puzzle</a> · <a href="../index.html">All days</a></p>
+</div>
+
+<div id="board" class="panel">
+  <h4>Buttons</h4>
+  <div id="buttons"></div>
+  <div id="rounds"></div>
+</div>
+
+<div id="controls" class="panel">
+  <select id="part"><option value="1">Part 1</option><option value="2">Part 2</option></select>
+  <select id="dataset"><option value="problem">Puzzle input</option><option value="sample">Example</option></select>
+  <button id="play">Pause</button>
+  <button id="reset">Restart</button>
+  <button id="finish">Skip to end</button>
+  <label>Speed <input type="range" id="speed" min="1" max="100" value="25"></label>
+</div>
+
+<script type="text/plain" id="input-sample">[9] [*9] [/2] [1->9] [oct] [bksp]
+</script>
+<script type="text/plain" id="input-problem">[0->7] [*7] [1->9] [*6] [1] [6] [/3] [bksp] [oct]
+</script>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const PRESSES = 3;
+const PAL = ['#00cc00', '#ffff66', '#64a0ff', '#ff5a5a', '#5adcdc', '#ffaa3c', '#be82ff', '#ff88cc', '#aaff77', '#cccccc'];
+
+// Turn a button label into a function on the displayed value (mirrors Program.cs).
+function makeButton(label) {
+  if (label === 'oct') return v => Number(v.toString(8));
+  if (label === 'bksp') return v => Math.floor(v / 10);
+  if (label[0] === '*') { const a = Number(label.slice(1)); return v => v * a; }
+  if (label[0] === '/') { const a = Number(label.slice(1)); return v => Math.floor(v / a); }
+  if (label.includes('->')) { const [a, b] = label.split('->'); return v => Number(String(v).split(a).join(b)); }
+  return v => Number(String(v) + label);   // "0" + "3" -> 3
+}
+
+let buttons = [], events = [], nodes = new Map(), layers = [];
+let pos = 0, t = 0, playing = true, flashes = [], sum = 0, found = 0;
+let part = 1, order = [], roundCounts = [], img2 = null, off2 = null;
+const LIMIT = 9999;
+
+function load() {
+  const raw = $('input-' + $('dataset').value).textContent;
+  buttons = [...raw.matchAll(/\[([^\]]+)\]/g)].map((m, i) => ({ label: m[1], f: makeButton(m[1]), color: PAL[i % PAL.length] }));
+  // Precompute the whole BFS as a list of press events, and every node's depth/parent.
+  events = []; nodes = new Map(); layers = [[0]];
+  nodes.set(0, { v: 0, depth: 0, parent: null, button: null });
+  let frontier = [0];
+  for (let d = 0; d < PRESSES; d++) {
+    const next = [];
+    for (const v of frontier)
+      buttons.forEach((b, bi) => {
+        const r = b.f(v), isNew = !nodes.has(r);
+        if (isNew) { nodes.set(r, { v: r, depth: d + 1, parent: v, button: bi }); next.push(r); }
+        events.push({ d, from: v, button: bi, to: r, isNew });
+      });
+    layers.push([...next].sort((a, b) => a - b));
+    frontier = next;
+  }
+  // Part 2: unlimited presses, values above LIMIT are rejected. Record discoveries in BFS order.
+  order = [{ v: 0, depth: 0, from: null, button: null }];
+  const seen2 = new Set([0]);
+  let fr = [0];
+  for (let d = 1; fr.length; d++) {
+    const nx = [];
+    for (const v of fr)
+      buttons.forEach((b, bi) => {
+        const r = b.f(v);
+        if (r <= LIMIT && !seen2.has(r)) { seen2.add(r); nx.push(r); order.push({ v: r, depth: d, from: v, button: bi }); }
+      });
+    fr = nx;
+  }
+  roundCounts = [];
+  for (const o of order) roundCounts[o.depth] = (roundCounts[o.depth] || 0) + 1;
+  $('buttons').innerHTML = buttons.map((b, i) =>
+    `<div class="btn" id="b${i}" style="border-color:${b.color}"><span>[${b.label}]</span><span id="bc${i}">0 new</span></div>`).join('');
+  restart();
+}
+
+function restart() {
+  part = +$('part').value;
+  pos = 0; t = 0; flashes = []; sum = 0; found = 1;
+  if (part === 2) {
+    pos = 1;   // 0 is already on screen
+    off2 = document.createElement('canvas'); off2.width = 100; off2.height = 100;
+    img2 = off2.getContext('2d').createImageData(100, 100);
+    for (let k = 0; k < 10000; k++) img2.data.set([28, 28, 58, 255], k * 4);
+    paint(order[0]);
+  }
+  for (const n of nodes.values()) n.shown = n.v === 0;
+  update();
+}
+
+function applyEvent(e) {
+  const n = nodes.get(e.to);
+  if (e.isNew) { n.shown = true; sum += e.to; found++; }
+  flashes.push({ v: e.to, t: 1, isNew: e.isNew });
+  if (flashes.length > 60) flashes = flashes.slice(-60);
+}
+
+function depthColor(d) {
+  const maxD = Math.max(1, roundCounts.length - 1), h = 120 - 300 * (d / maxD);
+  return `hsl(${(h + 360) % 360}, 85%, 58%)`;
+}
+function depthRGB(d) {
+  // same hue as depthColor, converted from HSL (s = 85%, l = 58%) to RGB
+  const maxD = Math.max(1, roundCounts.length - 1), h = ((120 - 300 * (d / maxD)) % 360 + 360) % 360;
+  const S = 0.85, L = 0.58, k = n => (n + h / 30) % 12, a = S * Math.min(L, 1 - L);
+  const f = n => L - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return [f(0), f(8), f(4)].map(x => Math.round(x * 255));
+}
+const rgbCache = new Map();
+function paint(o) {
+  if (!rgbCache.has(o.depth)) rgbCache.set(o.depth, depthRGB(o.depth));
+  const c = rgbCache.get(o.depth);
+  img2.data.set([c[0], c[1], c[2], 255], o.v * 4);
+}
+function finished() { return part === 1 ? pos >= events.length : pos >= order.length; }
+
+function update2() {
+  const o = order[pos - 1], done = finished();
+  $('round').textContent = done ? `${roundCounts.length - 1} (no new values)` : `${o.depth}`;
+  $('found').textContent = `${pos.toLocaleString()} / 10,000`;
+  $('sum').textContent = sum.toLocaleString();
+  $('press').innerHTML = o && o.from !== null ? `${o.from} → [${buttons[o.button].label}] → ${o.v} <span style="color:#00cc00">new!</span>` : '&nbsp;';
+  $('answer').textContent = done ? `Part 2: ${sum}` : '-';
+  buttons.forEach((b, i) => { $('b' + i).className = 'btn' + (!done && o && o.button === i ? ' on' : ''); });
+  const newCount = buttons.map(() => 0);
+  for (let i = 1; i < pos; i++) newCount[order[i].button]++;
+  buttons.forEach((b, i) => { $('bc' + i).textContent = `${newCount[i]} new`; });
+  const cur = new Array(roundCounts.length).fill(0);
+  for (let i = 0; i < pos; i++) cur[order[i].depth]++;
+  const mx = Math.max(...roundCounts);
+  $('rounds').innerHTML = '<h4 style="margin-top:10px">New values per round</h4>' + roundCounts.map((c, d) =>
+    `<div class="row" style="font-family:Consolas,monospace;font-size:12px;align-items:center"><span style="width:28px">${d}</span>` +
+    `<span style="flex:1;margin:0 6px"><span style="display:block;height:9px;border-radius:2px;width:${(cur[d] / mx * 100).toFixed(1)}%;background:${depthColor(d)}"></span></span>` +
+    `<span style="width:40px;text-align:right">${cur[d]}</span></div>`).join('');
+}
+
+function update() {
+  if (part === 2) return update2();
+  $('rounds').innerHTML = '';
+  const e = events[Math.min(pos, events.length - 1)];
+  const done = pos >= events.length;
+  $('round').textContent = done ? `${PRESSES} / ${PRESSES}` : `${e.d + 1} / ${PRESSES}`;
+  $('found').textContent = found;
+  $('sum').textContent = sum.toLocaleString();
+  $('press').innerHTML = done || !e ? '&nbsp;' :
+    `${e.from} → [${buttons[e.button].label}] → ${e.to} <span style="color:${e.isNew ? '#00cc00' : '#888'}">${e.isNew ? 'new!' : 'seen'}</span>`;
+  $('answer').textContent = done ? `Part 1: ${sum}` : '-';
+  const newCount = buttons.map(() => 0);
+  for (let i = 0; i < pos; i++) if (events[i].isNew) newCount[events[i].button]++;
+  buttons.forEach((b, i) => {
+    $('b' + i).className = 'btn' + (!done && e.button === i ? ' on' : '');
+    $('bc' + i).textContent = `${newCount[i]} new`;
+  });
+}
+
+// Layout: one column per depth, split into sub-columns when crowded.
+function layout(W, H) {
+  const x0 = 340, x1 = W - 270, y0 = 110, y1 = H - 90;
+  const minH = 24, avail = y1 - y0;
+  const subs = layers.map(l => Math.max(1, Math.ceil(l.length * minH / avail)));
+  const weights = subs.map(s => s + 0.9);
+  const unit = (x1 - x0) / weights.reduce((a, b) => a + b, 0);
+  const pos = new Map(), cols = [];
+  let x = x0;
+  layers.forEach((layer, d) => {
+    const colW = weights[d] * unit, perSub = Math.ceil(layer.length / subs[d]);
+    const nodeW = Math.min(110, colW / weights[d] * 0.82), nodeH = Math.min(36, avail / Math.max(perSub, 1) - 4);
+    cols.push({ x, w: colW, count: layer.length });
+    layer.forEach((v, i) => {
+      const s = Math.floor(i / perSub), k = i % perSub;
+      const n = Math.min(perSub, layer.length - s * perSub);
+      const cx = x + unit * 0.45 + (s + 0.5) * unit, cy = y0 + avail / 2 + (k - (n - 1) / 2) * (nodeH + 4);
+      pos.set(v, { x: cx, y: cy, w: nodeW, h: nodeH });
+    });
+    x += colW;
+  });
+  return { pos, cols, y0 };
+}
+
+function curve(a, b) {
+  const sx = a.x + a.w / 2, sy = a.y, ex = b.x - b.w / 2, ey = b.y;
+  const dx = Math.max(40, Math.abs(ex - sx) * 0.5);
+  return [sx, sy, sx + dx, sy, ex - dx, ey, ex, ey];
+}
+function bez(c, u) {
+  const m = 1 - u;
+  return [m * m * m * c[0] + 3 * m * m * u * c[2] + 3 * m * u * u * c[4] + u * u * u * c[6],
+          m * m * m * c[1] + 3 * m * m * u * c[3] + 3 * m * u * u * c[5] + u * u * u * c[7]];
+}
+
+function draw() {
+  const W = cv.width = innerWidth, H = cv.height = innerHeight;
+  ctx.fillStyle = '#0f0f23'; ctx.fillRect(0, 0, W, H);
+  if (!nodes.size) return;
+  if (part === 2) return draw2(W, H);
+  const { pos: P, cols, y0 } = layout(W, H);
+
+  // column headers
+  ctx.textAlign = 'center'; ctx.font = '14px Segoe UI, sans-serif';
+  cols.forEach((c, d) => {
+    const shown = layers[d].filter(v => nodes.get(v).shown).length;
+    ctx.fillStyle = '#777799';
+    ctx.fillText(d === 0 ? 'start' : `${d} press${d > 1 ? 'es' : ''}`, c.x + c.w / 2, y0 - 50);
+    ctx.fillStyle = '#00cc00';
+    ctx.fillText(`${shown} new`, c.x + c.w / 2, y0 - 32);
+  });
+
+  // edges from parent to child, for discovered nodes
+  ctx.lineWidth = 1.5;
+  for (const n of nodes.values()) {
+    if (!n.shown || n.parent === null) continue;
+    const c = curve(P.get(n.parent), P.get(n.v));
+    ctx.strokeStyle = buttons[n.button].color; ctx.globalAlpha = 0.35;
+    ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.bezierCurveTo(c[2], c[3], c[4], c[5], c[6], c[7]); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // nodes
+  const cur = pos < events.length ? events[pos] : null;
+  ctx.textBaseline = 'middle';
+  for (const n of nodes.values()) {
+    if (!n.shown) continue;
+    const p = P.get(n.v);
+    const isSrc = cur && cur.from === n.v;
+    ctx.fillStyle = isSrc ? '#3a3a10' : '#1c1c3a';
+    ctx.strokeStyle = isSrc ? '#ffff66' : '#00cc00';
+    ctx.lineWidth = isSrc ? 2.5 : 1.2;
+    ctx.beginPath(); ctx.roundRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = isSrc ? '#ffff66' : '#fff';
+    ctx.font = `${Math.max(10, Math.min(18, p.h * 0.62))}px Consolas, monospace`;
+    ctx.fillText(n.v, p.x, p.y + 1);
+  }
+
+  // flashes: green burst for new, grey ring for already-seen
+  for (const f of flashes) {
+    if (f.t <= 0) continue;
+    const p = P.get(f.v);
+    ctx.strokeStyle = f.isNew ? `rgba(0,255,0,${f.t})` : `rgba(170,170,190,${f.t})`;
+    ctx.lineWidth = 2;
+    const g = (1 - f.t) * 10;
+    ctx.beginPath(); ctx.roundRect(p.x - p.w / 2 - g, p.y - p.h / 2 - g, p.w + 2 * g, p.h + 2 * g, 6); ctx.stroke();
+    f.t -= 0.03;
+  }
+
+  // the press in flight: a dot travelling from source to result
+  if (cur) {
+    const a = P.get(cur.from), b = P.get(cur.to);
+    const c = curve(a, b), col = buttons[cur.button].color;
+    ctx.strokeStyle = col; ctx.globalAlpha = 0.9; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.bezierCurveTo(c[2], c[3], c[4], c[5], c[6], c[7]); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    const [dx, dy] = bez(c, Math.min(1, t));
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(dx, dy, 6, 0, 7); ctx.fill();
+    ctx.font = 'bold 14px Consolas, monospace'; ctx.textBaseline = 'bottom';
+    ctx.fillText(`[${buttons[cur.button].label}]`, dx, dy - 9);
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+function draw2(W, H) {
+  off2.getContext('2d').putImageData(img2, 0, 0);
+  const x0 = 340, x1 = W - 270, y0 = 60, y1 = H - 90;
+  const size = Math.max(100, Math.floor(Math.min(x1 - x0 - 60, y1 - y0) / 100) * 100), cs = size / 100;
+  const gx = x0 + 50 + Math.max(0, (x1 - x0 - 60 - size) / 2), gy = y0;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(off2, gx, gy, size, size);
+  ctx.strokeStyle = '#333366'; ctx.lineWidth = 1; ctx.strokeRect(gx - 0.5, gy - 0.5, size + 1, size + 1);
+  ctx.fillStyle = '#777799'; ctx.font = '12px Consolas, monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let r = 0; r < 100; r += 10) ctx.fillText(String(r * 100).padStart(4, '0'), gx - 6, gy + (r + 0.5) * cs);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  for (let c = 0; c < 10; c++) ctx.fillText(`+${c * 10}`, gx + (c * 10 + 0.5) * cs, gy - 6);
+  ctx.textAlign = 'left';
+  ctx.fillText('each cell is one screen value: row = hundreds, column = last two digits', gx, gy + size + 18);
+  // highlight the latest discovery and the value it came from
+  const o = order[pos - 1];
+  if (o && !finished()) {
+    const at = v => [gx + (v % 100 + 0.5) * cs, gy + (Math.floor(v / 100) + 0.5) * cs];
+    const [bx, by] = at(o.v);
+    if (o.from !== null) {
+      const [ax, ay] = at(o.from);
+      ctx.strokeStyle = buttons[o.button].color; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ax, ay, Math.max(4, cs), 0, 7); ctx.stroke();
+    }
+    ctx.strokeStyle = '#ffff66'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(bx, by, Math.max(6, cs * 1.5), 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffff66'; ctx.font = 'bold 14px Consolas, monospace';
+    ctx.fillText(o.v, bx + Math.max(8, cs * 1.6), by - 6);
+  }
+}
+
+function step2(n) {
+  for (let i = 0; i < n && pos < order.length; i++, pos++) { paint(order[pos]); sum += order[pos].v; }
+}
+
+function loop() {
+  if (playing && part === 2 && !finished()) {
+    t += 25 * 0.6 * Math.pow(1.08, +$('speed').value) / 60;
+    const n = Math.floor(t); t -= n;
+    if (n) { step2(n); update(); }
+  }
+  if (playing && part === 1 && pos < events.length) {
+    // log-scaled speed: ~0.6 to ~1300 presses per second
+    t += 0.6 * Math.pow(1.08, +$('speed').value) / 60;
+    let changed = false;
+    while (t >= 1 && pos < events.length) { applyEvent(events[pos]); pos++; t -= 1; changed = true; }
+    if (changed) update();
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+$('dataset').onchange = load;
+$('part').onchange = load;
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+$('reset').onclick = restart;
+$('finish').onclick = () => {
+  if (part === 2) step2(order.length); else while (pos < events.length) applyEvent(events[pos++]);
+  update();
+};
+load();
+loop();
+</script>
+</body>
+</html>

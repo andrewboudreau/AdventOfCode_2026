@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 2: Fulminating Farmland - Visualization</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0f0f23; color: #ccc; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  .panel { position: absolute; background: rgba(0,0,0,0.75); border: 1px solid #333366; border-radius: 10px; padding: 14px 16px; }
+  #info { top: 12px; left: 12px; width: 300px; }
+  #board { top: 12px; right: 12px; width: 240px; }
+  #controls { bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; }
+  h3 { margin: 0 0 8px; color: #00cc00; font-weight: 600; }
+  h4 { margin: 0 0 8px; color: #ffff66; font-weight: 600; }
+  .row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 14px; }
+  .row span:last-child { color: #fff; font-family: Consolas, monospace; }
+  .hist { font-family: Consolas, monospace; font-size: 14px; display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+  .hist .bar { height: 12px; background: #00cc00; border-radius: 3px; }
+  .hist .n { color: #fff; }
+  button, select { background: #1c1c3a; color: #ccc; border: 1px solid #444477; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover { border-color: #00cc00; color: #fff; }
+  #answer { margin-top: 10px; font-family: Consolas, monospace; font-size: 22px; color: #ffff66; }
+  p.small { font-size: 13px; color: #888; margin: 6px 0 0; line-height: 1.4; }
+  a { color: #66aaff; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="info" class="panel">
+  <h3>Day 2: Fulminating Farmland</h3>
+  <div class="row"><span>Instructions run</span><span id="read">0</span></div>
+  <div class="row"><span>Current instruction</span><span id="current">-</span></div>
+  <div class="row"><span>Last hop</span><span id="hop">-</span></div>
+  <div class="row"><span>Robot position</span><span id="where">0</span></div>
+  <div id="answer">-</div>
+  <p class="small">The waypoints repeat <b style="color:#ff5a5a">r</b><b style="color:#ffaa3c">o</b><b style="color:#ffff66">y</b><b style="color:#00cc00">g</b><b style="color:#64a0ff">b</b><b style="color:#be82ff">v</b> forever.
+    Each instruction hops the robot forward to the next waypoint of that colour: 1 to 5 steps, or a full lap of 6 when it is
+    already standing on that colour. Part 1 is the total distance for the program as written.
+    Part 2 first rearranges the program greedily: before every move, take the remaining instruction that gives the longest hop.
+    <br><a href="https://adventofcode.com/2026/day/2">Puzzle</a> · <a href="../index.html">All days</a></p>
+</div>
+
+<div id="board" class="panel">
+  <h4>Hop lengths</h4>
+  <div id="hist"></div>
+  <h4 style="margin-top:12px">Instructions left</h4>
+  <div id="left"></div>
+</div>
+
+<div id="controls" class="panel">
+  <select id="dataset">
+    <option value="problem">Puzzle input</option>
+    <option value="sample">Example (obbvb)</option>
+    <option value="sample2">Example (roygbv)</option>
+    <option value="sample3">Example (vbgyor)</option>
+    <option value="sample4">Example (vvvvvv)</option>
+    <option value="sample5">Example (rybryb)</option>
+    <option value="sample6">Example (vrvbvg)</option>
+    <option value="sample7">Example (groovyyoyo)</option>
+    <option value="sample8">Example (roygbv x3)</option>
+  </select>
+  <select id="part"><option value="1">Part 1: as written</option><option value="2">Part 2: rearranged</option></select>
+  <button id="play">Pause</button>
+  <button id="reset">Restart</button>
+  <button id="finish">Skip to end</button>
+  <label>Speed <input type="range" id="speed" min="1" max="200" value="20"></label>
+</div>
+
+<script type="text/plain" id="input-sample">obbvb
+</script>
+<script type="text/plain" id="input-sample2">roygbv
+</script>
+<script type="text/plain" id="input-sample3">vbgyor
+</script>
+<script type="text/plain" id="input-sample4">vvvvvv
+</script>
+<script type="text/plain" id="input-sample5">rybryb
+</script>
+<script type="text/plain" id="input-sample6">vrvbvg
+</script>
+<script type="text/plain" id="input-sample7">groovyyoyo
+</script>
+<script type="text/plain" id="input-sample8">roygbvroygbvroygbv
+</script>
+<script type="text/plain" id="input-problem">rygvvyyroyyoyggoyrryyyooorrrorovyryyvvvggygyryggyygvyggovogyoyrrrvgyyyogyvyyggvgrgryoygryorrroooyryogovyyyvgvoyoyrryyggrrvggyrogyvrgyoygvovvovvoyvrgrogoogrygvrgooyyrggvgyvvyoyggogogoyovroovovyrvrooyrgoggooyoyrrryygooyyoygrygvygvrooyvooogoyyyrogrrryvvoroyygyyygrryggryyrrroyogovoooyvyyooyyoooovvvyvoyryrrgyogorooooyryovygvvvorogrogogoyggvyvyyvovoggyoorvrvgoggoyrgygvggvrvygvyyvggvoogvrggrgyyroogooyoorgrovrggooggryovyyrorrvryrygorrgrrryooovorovvyryvyoooggovrggogoooyygvoyrgygygyrorogyovryoovroogogrrgryrogyvgryyyoyyyggggogrygvygvgryroovgogroovgrogyvyryggvvgrvrrgvryryrvgygyyoyooyvvygyvyrgvgyggoooovrroyvyoovyyggoggovovgooyrogoyorvyogygorgroyvoyoyygyryrrgyrygyogyyggorgoooorrorvrggyoogyvovogovygyygvorggyggrrgyyvvovgrryoggyggrogoyvgvyyrrgvgovryogyryyyyyyrvyvyvyygygyroovoyyrroryrvvvryrygogyovroyvgyrrryvgvogvyvgrooyrryyygyyyyygvvyygovororgvgvoorgyyggoyyvgyrvrvgyyrvgyoygvvrgygoygryorgyvoygyyrrvyyoygyryogogggvvogvgygrygogovrvvogvrrygooggvroygyoyoryygorvovgrrygvgyoyovggoogyrryrgvvyrvgoyyovoyoyrooyoyyyyovyrgyorvgovyygyyoooyovvyoyoorroryrygyooryyyvrovooyrr
+</script>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const CYCLE = 'roygbv';
+const COLOR = { r: '#ff5a5a', o: '#ffaa3c', y: '#ffff66', g: '#00cc00', b: '#64a0ff', v: '#be82ff' };
+
+// prog: instruction string; hops[i]: length of hop i; at[i]: waypoint index after i hops (at[0] = 0, red)
+let prog = '', hops = [], at = [0], done = 0, t = 0, playing = true, cam = 0;
+
+// Part 2: greedy rearrangement. A hop of d from colour `cur` lands on colour (cur + d) % 6,
+// so try d = 6, 5, ... 1 and take the first colour that still has instructions left.
+function rearrange(raw) {
+  const left = [0, 0, 0, 0, 0, 0];
+  for (const ch of raw) left[CYCLE.indexOf(ch)]++;
+  let cur = 0, out = '';
+  for (let i = 0; i < raw.length; i++)
+    for (let d = 6; d >= 1; d--) {
+      const c = (cur + d) % 6;
+      if (left[c]) { left[c]--; out += CYCLE[c]; cur = c; break; }
+    }
+  return out;
+}
+
+function load() {
+  const raw = $('input-' + $('dataset').value).textContent.replace(/\s+/g, '');
+  prog = $('part').value === '2' ? rearrange(raw) : raw;
+  hops = []; at = [0];
+  let pos = 0;
+  for (const ch of prog) {
+    const cur = pos % 6, target = CYCLE.indexOf(ch);
+    const step = ((target - cur + 6) % 6) || 6;   // same colour -> full lap
+    hops.push(step);
+    pos += step;
+    at.push(pos);
+  }
+  restart();
+}
+function restart() { done = 0; t = 0; cam = 0; update(); }
+
+function update() {
+  $('read').textContent = `${done} / ${prog.length}`;
+  $('current').textContent = done < prog.length ? `go to next ${prog[done]}` : '-';
+  $('hop').textContent = done ? `${prog[done - 1]}: +${hops[done - 1]}` : '-';
+  $('where').textContent = at[done];
+  const part = $('part').value;
+  $('answer').textContent = done === prog.length ? `Part ${part}: ${at[done]}` : `Distance so far: ${at[done]}`;
+  const left = {};
+  for (const ch of CYCLE) left[ch] = 0;
+  for (let i = done; i < prog.length; i++) left[prog[i]]++;
+  $('left').innerHTML = `<div class="hist">${[...CYCLE].map(ch => `<span style="color:${COLOR[ch]}">${ch}</span><span class="n">${left[ch]}</span>`).join(' ')}</div>`;
+  const counts = [0, 0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < done; i++) counts[hops[i]]++;
+  const mx = Math.max(1, ...counts);
+  $('hist').innerHTML = [1, 2, 3, 4, 5, 6].map(k =>
+    `<div class="hist"><span>${k}</span><div class="bar" style="width:${Math.round(130 * counts[k] / mx)}px;${k === 6 ? 'background:#ffff66' : ''}"></div><span class="n">${counts[k]}</span></div>`).join('') +
+    `<p class="small">A hop of 6 (gold) means the robot was already on that colour.</p>`;
+}
+
+const easeIO = x => x * x * (3 - 2 * x);
+
+function draw() {
+  const W = cv.width = innerWidth, H = cv.height = innerHeight;
+  ctx.fillStyle = '#0f0f23'; ctx.fillRect(0, 0, W, H);
+  if (!prog.length) return;
+
+  // robot position (fractional waypoint index) and camera that follows it
+  const moving = done < prog.length && t > 0;
+  const from = at[done], to = done < prog.length ? at[done + 1] : at[done];
+  const robot = moving ? from + (to - from) * easeIO(t) : from;
+  const spacing = Math.max(26, Math.min(46, W / 34));
+  cam += (robot - cam) * 0.2;
+  const cy = H * 0.5, cx = W * 0.5;
+  const xOf = i => cx + (i - cam) * spacing;
+
+  // the track: draw only the waypoints on screen
+  const first = Math.max(0, Math.floor(cam - cx / spacing) - 1), last = Math.ceil(cam + cx / spacing) + 1;
+  ctx.strokeStyle = '#333366'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(Math.max(0, xOf(0)), cy); ctx.lineTo(W, cy); ctx.stroke();
+  ctx.textAlign = 'center';
+  for (let i = first; i <= last; i++) {
+    const ch = CYCLE[i % 6], x = xOf(i);
+    const visited = i <= robot;
+    ctx.globalAlpha = visited ? 0.45 : 1;
+    ctx.fillStyle = COLOR[ch];
+    ctx.beginPath(); ctx.arc(x, cy, spacing * 0.32, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#0f0f23'; ctx.font = `bold ${Math.round(spacing * 0.36)}px Consolas, monospace`;
+    ctx.fillText(ch, x, cy + spacing * 0.12);
+    if (i % 6 === 0) {
+      ctx.fillStyle = '#555577'; ctx.font = '12px Consolas, monospace';
+      ctx.fillText(i, x, cy + spacing * 0.32 + 18);
+    }
+  }
+
+  // arcs for the recent hops (most recent brightest)
+  const startHop = Math.max(0, done - 8);
+  for (let h = startHop; h <= done && h < prog.length; h++) {
+    const a = at[h], b = at[h + 1];
+    let frac = h < done ? 1 : (moving ? easeIO(t) : 0);
+    if (frac <= 0) continue;
+    const x0 = xOf(a), x1 = xOf(b), r = (x1 - x0) / 2, mxp = (x0 + x1) / 2;
+    ctx.strokeStyle = h === done ? '#ffffff' : COLOR[prog[h]];
+    ctx.globalAlpha = h === done ? 0.9 : 0.25 + 0.6 * (h - startHop) / 8;
+    ctx.lineWidth = h >= done - 1 ? 3 : 2;
+    ctx.beginPath(); ctx.arc(mxp, cy - spacing * 0.4, r, Math.PI, Math.PI + Math.PI * frac); ctx.stroke();
+    ctx.globalAlpha = 1;
+    if (h === done - 1 || h === done) {
+      ctx.fillStyle = '#ffff66'; ctx.font = 'bold 16px Consolas, monospace';
+      ctx.fillText(`+${hops[h]}`, mxp, cy - spacing * 0.4 - r - 8);
+    }
+  }
+
+  // the robot
+  const rx = xOf(robot), hopFrac = moving ? Math.sin(Math.PI * t) : 0;
+  const ry = cy - spacing * 0.75 - hopFrac * Math.min(60, (to - from) * spacing * 0.35);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.roundRect(rx - 11, ry - 18, 22, 18, 5); ctx.fill();
+  ctx.fillStyle = '#0f0f23'; ctx.fillRect(rx - 6, ry - 13, 4, 4); ctx.fillRect(rx + 2, ry - 13, 4, 4);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(rx, ry - 18); ctx.lineTo(rx, ry - 26); ctx.stroke();
+  ctx.fillStyle = done < prog.length ? COLOR[prog[done]] : '#ffff66';
+  ctx.beginPath(); ctx.arc(rx, ry - 28, 4, 0, 7); ctx.fill();
+
+  // the program tape, centred on the current instruction
+  const ty = H - 130, cw = 26;
+  ctx.font = 'bold 20px Consolas, monospace';
+  ctx.fillStyle = '#777799'; ctx.font = '13px Segoe UI, sans-serif';
+  ctx.fillText($('part').value === '2' ? 'program (rearranged)' : 'program', cx, ty - 26);
+  ctx.font = 'bold 20px Consolas, monospace';
+  const half = Math.floor(W / cw / 2);
+  for (let k = -half; k <= half; k++) {
+    const i = done + k;
+    if (i < 0 || i >= prog.length) continue;
+    const x = cx + k * cw;
+    if (k === 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(x - cw / 2, ty - 18, cw, 28);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.strokeRect(x - cw / 2, ty - 18, cw, 28);
+    }
+    ctx.globalAlpha = i < done ? 0.35 : 1;
+    ctx.fillStyle = COLOR[prog[i]] || '#ccc';
+    ctx.fillText(prog[i], x, ty + 3);
+    ctx.globalAlpha = 1;
+  }
+  ctx.textAlign = 'left';
+}
+
+let acc = 0;
+function loop() {
+  if (playing && done < prog.length) {
+    // speed = hops per second (roughly); slow speeds animate each hop smoothly
+    const rate = +$('speed').value / 10 * Math.max(1, prog.length / 100);
+    t += rate / 60;
+    let changed = false;
+    while (t >= 1 && done < prog.length) { t -= 1; done++; changed = true; }
+    if (done >= prog.length) t = 0;
+    if (changed) update();
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+$('dataset').onchange = load;
+$('part').onchange = load;
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+$('reset').onclick = restart;
+$('finish').onclick = () => { done = prog.length; t = 0; update(); };
+load();
+loop();
+</script>
+</body>
+</html>

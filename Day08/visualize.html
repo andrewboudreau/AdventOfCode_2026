@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 8: Word Pass - Visualization</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0f0f23; color: #ccc; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  .panel { position: absolute; background: rgba(0,0,0,0.75); border: 1px solid #333366; border-radius: 10px; padding: 14px 16px; }
+  #info { top: 12px; left: 12px; width: 300px; }
+  #controls { bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; }
+  h3 { margin: 0 0 8px; color: #00cc00; font-weight: 600; }
+  .row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 14px; }
+  .row span:last-child { color: #fff; font-family: Consolas, monospace; }
+  button, select { background: #1c1c3a; color: #ccc; border: 1px solid #444477; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover { border-color: #00cc00; color: #fff; }
+  #answer { margin-top: 10px; font-family: Consolas, monospace; font-size: 22px; color: #ffff66; word-break: break-all; }
+  p.small { font-size: 13px; color: #888; margin: 6px 0 0; line-height: 1.4; }
+  .key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+  a { color: #66aaff; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="info" class="panel">
+  <h3>Day 8: Word Pass</h3>
+  <div class="row"><span>Seed</span><span id="seed">-</span></div>
+  <div id="p1info">
+  <div class="row"><span>Step</span><span id="step">0</span></div>
+  <div class="row"><span>Copying letters</span><span id="range">-</span></div>
+  <div class="row"><span>String length</span><span id="len">0</span></div>
+  <div class="row"><span>Password needs</span><span id="need">-</span></div>
+  </div>
+  <div id="p2info" style="display:none">
+  <div class="row"><span>Letter</span><span id="p2letter">-</span></div>
+  <div class="row"><span>Position</span><span id="p2pos">-</span></div>
+  <div class="row"><span>Hop</span><span id="p2hop">-</span></div>
+  <div id="p2chain" style="font-family:Consolas,monospace;font-size:13px;color:#ccc;margin-top:6px;white-space:pre"></div>
+  </div>
+  <div id="answer">-</div>
+  <p class="small" id="p2help" style="display:none"><b>Part 2:</b> the password now starts 100,000,000,000,000 letters later.
+    Instead of building the string, each letter is traced back: find the step that wrote it, and jump to the letter it was
+    copied from. The axis is logarithmic; each arc is one jump, and the chain ends inside the seed (blue).</p>
+  <p class="small">On step N the N letters starting at letter N (<span class="key" style="background:#ffff66"></span>gold)
+    are copied in reverse onto the end of the string (<span class="key" style="background:#00cc00"></span>green).
+    The dashed <span class="key" style="background:#66aaff"></span>blue box is where the password lives; once the string
+    reaches it, the password can be read off.
+    <br><a href="https://adventofcode.com/2026/day/8">Puzzle</a> · <a href="../index.html">All days</a></p>
+</div>
+<div id="controls" class="panel">
+  <select id="dataset"><option value="problem">Puzzle input</option><option value="sample">Example</option></select>
+  <select id="part"><option value="1">Part 1</option><option value="2">Part 2</option></select>
+  <button id="play">Pause</button>
+  <button id="reset">Restart</button>
+  <button id="finish">Skip to end</button>
+  <label>Speed <input type="range" id="speed" min="1" max="100" value="20"></label>
+</div>
+<script type="text/plain" id="input-sample">Seed: abcde
+Password start: 60
+Password length: 8
+</script>
+<script type="text/plain" id="input-problem">Seed: vpfbcgqd
+Password start: 1400
+Password length: 16
+</script>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+// Simulation state. `full` is the completely grown string (precomputed); `len[k]` is the length after k steps.
+let seed = '', start = 1, plen = 1, full = '', lens = [], totalSteps = 0;
+let step = 0, t = 0, playing = true;
+
+function parse(raw) {
+  const get = label => (raw.split(/\r?\n/).find(l => l.startsWith(label)) || '').split(':')[1].trim();
+  return { seed: get('Seed'), start: +get('Password start'), len: +get('Password length') };
+}
+function load() {
+  const p = parse($('input-' + $('dataset').value).textContent);
+  seed = p.seed; start = p.start; plen = p.len;
+  // Grow the string exactly like Program.cs does.
+  let s = seed.split(''); lens = [s.length]; let n = 0;
+  while (s.length < start - 1 + plen) {
+    n++;
+    for (let i = 2 * n - 2; i >= n - 1; i--) s.push(s[i]);
+    lens.push(s.length);
+  }
+  full = s.join(''); totalSteps = n;
+  restart();
+}
+function restart() {
+  step = 0; t = 0;
+  // Part 2 state: one chain of jumps per password letter.
+  chains = []; for (let k = 0; k < plen; k++) chains.push(chain(start + SHIFT - 1 + k));
+  li = 0; hi = 0; t2 = 0;
+  const two = part() === 2;
+  $('p1info').style.display = two ? 'none' : ''; $('p2info').style.display = two ? '' : 'none';
+  $('p2help').style.display = two ? '' : 'none';
+  update();
+}
+// ---------- Part 2: trace letters back through the steps (LetterAt in Program.cs)
+const SHIFT = 100000000000000;
+let chains = [], li = 0, hi = 0, t2 = 0;
+const part = () => +$('part').value;
+// Returns [{p, n, j}] from index p down to an index inside the seed (n = step that wrote p, j = its offset).
+function chain(p) {
+  const out = [];
+  while (p >= seed.length) {
+    const m = p - seed.length;
+    let n = Math.floor((Math.sqrt(8 * m + 1) - 1) / 2);
+    while (n * (n + 1) / 2 > m) n--;
+    while ((n + 1) * (n + 2) / 2 <= m) n++;
+    n++;
+    const j = m - (n - 1) * n / 2;
+    out.push({ p, n, j });
+    p = 2 * n - 2 - j;
+  }
+  out.push({ p, n: 0, j: 0 });
+  return out;
+}
+const done2 = () => li >= plen;
+const pw2 = () => chains.map(c => seed[c[c.length - 1].p]).join('');
+function update2() {
+  const fin = done2(), c = chains[Math.min(li, plen - 1)];
+  $('p2letter').textContent = `${Math.min(li + 1, plen)} / ${plen}`;
+  $('p2pos').textContent = (c[0].p + 1).toLocaleString();
+  $('p2hop').textContent = fin ? '-' : `${Math.min(hi, c.length - 1)} / ${c.length - 1}`;
+  $('p2chain').textContent = c.slice(0, fin ? c.length : hi + 1).map((h, k) =>
+    h.n ? `#${(h.p + 1).toLocaleString()}  step ${h.n.toLocaleString()}` : `#${h.p + 1} = seed '${seed[h.p]}'`).join('\n');
+  $('answer').textContent = fin ? 'Part 2: ' + pw2() : '-';
+}
+function draw2(W, H) {
+  const x0 = 360, x1 = W - 50, ay = Math.floor(H * 0.55);
+  const maxP = start + SHIFT + plen, lg = Math.log10(maxP + 1);
+  const X = p => x0 + Math.log10(p + 1) / lg * (x1 - x0);
+  // axis with decade ticks
+  ctx.strokeStyle = '#444477'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, ay); ctx.lineTo(x1, ay); ctx.stroke();
+  ctx.fillStyle = '#777799'; ctx.font = '12px Consolas, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let e = 0; e <= Math.floor(lg); e++) {
+    const x = X(Math.pow(10, e) - 1);
+    ctx.beginPath(); ctx.moveTo(x, ay - 4); ctx.lineTo(x, ay + 4); ctx.stroke();
+    if (e % 2 === 0 || x1 - x0 > 900) ctx.fillText(e === 0 ? '1' : `1e${e}`, x, ay + 8);
+  }
+  ctx.fillText('letter position (log scale)', (x0 + x1) / 2, ay + 28);
+  // the seed
+  ctx.fillStyle = '#66aaff'; ctx.fillRect(x0, ay - 3, X(seed.length - 1) - x0 + 3, 6);
+  ctx.textBaseline = 'alphabetic'; ctx.fillText('seed', x0 + 14, ay - 10);
+  // chains: finished ones faint, current one animated
+  const arc = (a, b, frac, col, w) => {
+    const xa = X(a), xb = X(b), mid = (xa + xb) / 2, r = Math.abs(xa - xb) / 2;
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
+    // from a (right) over the top to b (left)
+    ctx.arc(mid, ay, Math.max(r, 1), xa > xb ? 0 : Math.PI, xa > xb ? -Math.PI * frac : Math.PI + Math.PI * frac, true);
+    ctx.stroke();
+  };
+  for (let k = 0; k < Math.min(li, plen); k++) {
+    const c = chains[k];
+    for (let h = 0; h + 1 < c.length; h++) arc(c[h].p, c[h + 1].p, 1, 'rgba(0,204,0,0.18)', 1);
+  }
+  if (!done2()) {
+    const c = chains[li];
+    for (let h = 0; h + 1 < c.length && h <= hi; h++) {
+      const f = h < hi ? 1 : Math.min(1, t2);
+      if (h === hi && f <= 0) break;
+      arc(c[h].p, c[h + 1].p, f, '#ffff66', 2);
+    }
+    for (let h = 0; h <= Math.min(hi, c.length - 1); h++) {
+      ctx.fillStyle = h === c.length - 1 ? '#66aaff' : '#ffff66';
+      ctx.beginPath(); ctx.arc(X(c[h].p), ay, 5, 0, 7); ctx.fill();
+    }
+  }
+  // password boxes
+  const bw = Math.min(46, (x1 - x0) / plen - 6), by = H - 170, bx0 = (x0 + x1) / 2 - plen * (bw + 6) / 2;
+  ctx.font = `${Math.floor(bw * 0.6)}px Consolas, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let k = 0; k < plen; k++) {
+    const x = bx0 + k * (bw + 6), got = k < li;
+    ctx.fillStyle = got ? '#ffff66' : k === li ? '#2a2a5a' : '#1c1c3a';
+    ctx.fillRect(x, by, bw, bw);
+    if (got) { ctx.fillStyle = '#0f0f23'; ctx.fillText(pw2()[k], x + bw / 2, by + bw / 2 + 1); }
+  }
+  ctx.fillStyle = '#777799'; ctx.font = '13px Consolas, monospace'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(`password = letters ${(start + SHIFT).toLocaleString()} .. ${(start + SHIFT + plen - 1).toLocaleString()}`,
+    (x0 + x1) / 2, by - 12);
+}
+function done() { return step >= totalSteps; }
+function update() {
+  if (part() === 2) { update2(); return; }
+  $('seed').textContent = seed;
+  const n = Math.min(step + 1, totalSteps);
+  $('step').textContent = `${done() ? totalSteps : step + 1} / ${totalSteps}`;
+  $('range').textContent = done() ? '-' : `${n}..${2 * n - 1} (×${n})`;
+  $('len').textContent = done() ? full.length : lens[step];
+  $('need').textContent = `${start}..${start + plen - 1}`;
+  $('answer').textContent = done() ? 'Part 1: ' + full.substr(start - 1, plen) : '-';
+}
+
+// Layout: the string is drawn as rows of letter cells, wrapping to fit the area right of the info panel.
+function layout(W, H) {
+  const x0 = 340, y0 = 30, x1 = W - 30, y1 = H - 90;
+  const N = full.length, aw = x1 - x0, ah = y1 - y0;
+  let s = 44;
+  while (s > 4) {
+    const cols = Math.floor(aw / s), rows = Math.ceil(N / cols);
+    if (rows * s <= ah) break;
+    s -= 1;
+  }
+  const cols = Math.max(1, Math.floor(aw / s));
+  return { x0, y0, s, cols };
+}
+function cellXY(L, i) { return [L.x0 + (i % L.cols) * L.s, L.y0 + Math.floor(i / L.cols) * L.s]; }
+
+function drawCell(L, i, ch, fill, txt, alpha = 1) {
+  const [x, y] = cellXY(L, i), g = L.s > 8 ? 2 : 1;
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = fill; ctx.fillRect(x, y, L.s - g, L.s - g);
+  if (L.s >= 11) {
+    ctx.fillStyle = txt; ctx.font = `${Math.floor(L.s * 0.62)}px Consolas, monospace`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(ch, x + (L.s - g) / 2, y + (L.s - g) / 2 + 1);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function draw() {
+  const W = cv.width = innerWidth, H = cv.height = innerHeight;
+  ctx.fillStyle = '#0f0f23'; ctx.fillRect(0, 0, W, H);
+  if (!full) return;
+  if (part() === 2) { draw2(W, H); return; }
+  const L = layout(W, H);
+  const fin = done();
+  const cur = fin ? full.length : lens[step];          // letters that already exist
+  const n = step + 1;                                   // the step being animated
+  const src0 = n - 1, src1 = 2 * n - 2;                 // source indices (inclusive)
+  const p0 = start - 1, p1 = start - 1 + plen - 1;      // password indices (inclusive)
+
+  // Existing letters.
+  for (let i = 0; i < cur; i++) {
+    let fill = i < seed.length ? '#2a2a5a' : '#1c3a1c', txt = '#ccc';
+    if (!fin && i >= src0 && i <= src1) { fill = '#ffff66'; txt = '#0f0f23'; }
+    if (fin && i >= p0 && i <= p1) { fill = '#ffff66'; txt = '#0f0f23'; }
+    drawCell(L, i, full[i], fill, txt);
+  }
+  // Letters being appended on this step: each flies from its source cell to its new cell, in reverse order.
+  if (!fin) {
+    for (let j = 0; j < n; j++) {
+      const a = Math.min(1, Math.max(0, (t - j / n * 0.6) / 0.4));
+      if (a <= 0) continue;
+      const si = src1 - j, di = cur + j;
+      const [sx, sy] = cellXY(L, si), [dx, dy] = cellXY(L, di);
+      const e = a * a * (3 - 2 * a);
+      if (a >= 1) { drawCell(L, di, full[di], '#00cc00', '#0f0f23'); continue; }
+      const x = sx + (dx - sx) * e, y = sy + (dy - sy) * e - Math.sin(e * Math.PI) * L.s * 2;
+      const g = L.s > 8 ? 2 : 1;
+      ctx.fillStyle = '#00cc00'; ctx.fillRect(x, y, L.s - g, L.s - g);
+      if (L.s >= 11) {
+        ctx.fillStyle = '#0f0f23'; ctx.font = `${Math.floor(L.s * 0.62)}px Consolas, monospace`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(full[di], x + (L.s - g) / 2, y + (L.s - g) / 2 + 1);
+      }
+    }
+  }
+  // Target password cells (dashed outline, also where letters don't exist yet).
+  ctx.strokeStyle = '#66aaff'; ctx.lineWidth = L.s > 8 ? 2 : 1; ctx.setLineDash([4, 3]);
+  for (let i = p0; i <= p1; i++) {
+    const [x, y] = cellXY(L, i);
+    ctx.strokeRect(x + 0.5, y + 0.5, L.s - 2, L.s - 2);
+  }
+  ctx.setLineDash([]);
+  // Label under the drawing.
+  const [, ly] = cellXY(L, full.length - 1);
+  ctx.fillStyle = '#777799'; ctx.font = '13px Consolas, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(fin ? `password = letters ${start}..${start + plen - 1}: ${full.substr(p0, plen)}`
+                   : `step ${n}: copy letters ${n}..${2 * n - 1}, reversed, onto the end`, L.x0, ly + L.s + 22);
+}
+
+function loop() {
+  if (playing && part() === 2 && !done2()) {
+    t2 += +$('speed').value / 400;
+    if (t2 >= 1) {
+      t2 = 0; hi++;
+      if (hi >= chains[li].length - 1) { hi = 0; li++; }
+      update();
+    }
+  } else if (playing && part() === 1 && !done()) {
+    // Each step takes a bit longer for long copies, but scales with the speed slider.
+    t += (+$('speed').value / 400) * (6 / Math.max(6, Math.sqrt(step + 1) * 2.5));
+    if (t >= 1) { t = 0; step++; update(); }
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+$('dataset').onchange = load;
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+$('reset').onclick = restart;
+$('finish').onclick = () => { step = totalSteps; t = 0; li = plen; hi = 0; update(); };
+$('part').onchange = restart;
+load();
+loop();
+</script>
+</body>
+</html>

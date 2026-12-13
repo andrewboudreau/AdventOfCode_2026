@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day 10: Icy Expanse - Visualization</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0f0f23; color: #ccc; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  .panel { position: absolute; background: rgba(0,0,0,0.75); border: 1px solid #333366; border-radius: 10px; padding: 14px 16px; }
+  #info { top: 12px; left: 12px; width: 300px; }
+  #board { top: 12px; right: 12px; width: 250px; }
+  #controls { bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; }
+  h3 { margin: 0 0 8px; color: #00cc00; font-weight: 600; }
+  h4 { margin: 0 0 8px; color: #ffff66; font-weight: 600; }
+  .row { display: flex; justify-content: space-between; margin: 4px 0; font-size: 14px; }
+  .row span:last-child { color: #fff; font-family: Consolas, monospace; }
+  .lead { font-family: Consolas, monospace; font-size: 14px; display: flex; justify-content: space-between; padding: 2px 6px; border-radius: 4px; cursor: pointer; }
+  .lead:hover { background: rgba(255,255,255,0.06); }
+  .lead.cur { background: rgba(0,204,0,0.15); color: #00cc00; }
+  .lead.done span:last-child { color: #ffff66; }
+  button, select { background: #1c1c3a; color: #ccc; border: 1px solid #444477; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover { border-color: #00cc00; color: #fff; }
+  #seq { font-family: Consolas, monospace; font-size: 13px; color: #666688; margin-top: 6px; word-break: break-all; line-height: 1.3; }
+  #seq b { color: #ffff66; background: rgba(255,255,102,0.2); }
+  #seq i { color: #00cc00; font-style: normal; }
+  #answer { margin-top: 10px; font-family: Consolas, monospace; font-size: 20px; color: #ffff66; word-break: break-all; }
+  p.small { font-size: 13px; color: #888; margin: 6px 0 0; line-height: 1.4; }
+  a { color: #66aaff; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="info" class="panel">
+  <h3>Day 10: Icy Expanse</h3>
+  <div class="row"><span>Region</span><span id="region">-</span></div>
+  <div class="row"><span>Robot</span><span id="robot">-</span></div>
+  <div class="row"><span>Phase</span><span id="phase">-</span></div>
+  <div class="row"><span id="layerLabel">BFS distance</span><span id="layer">-</span></div>
+  <div class="row"><span id="movesLabel">Moves this region</span><span id="moves">0</span></div>
+  <div id="seq"></div>
+  <div id="answer">-</div>
+  <p class="small" id="explain"></p>
+  <p class="small">
+    <br><a href="https://adventofcode.com/2026/day/10">Puzzle</a> · <a href="../index.html">All days</a></p>
+</div>
+
+<div id="board" class="panel">
+  <h4>Regions</h4>
+  <div id="regions"></div>
+  <p class="small">Click a region to jump to it.</p>
+</div>
+
+<div id="controls" class="panel">
+  <select id="dataset"><option value="problem">Puzzle input</option><option value="sample">Example</option></select>
+  <select id="part"><option value="1">Part 1: one robot at a time</option><option value="2">Part 2: broadcast</option></select>
+  <button id="play">Pause</button>
+  <button id="reset">Restart</button>
+  <button id="finish">Skip to end</button>
+  <label>Speed <input type="range" id="speed" min="1" max="100" value="40"></label>
+</div>
+
+<script type="text/plain" id="input-sample">###################
+#@#...#@....#@....#
+#.#.#.#.###.#.#####
+#...#.#.#.#.#.#...#
+#.#####.#.#.#.#.#.#
+#....S#...#S#...#S#
+###################
+
+#########################
+#@..#.#@....#@..#.#@....#
+#.###.#.#####.#.#.#####.#
+#.....#.#...#.#.#.#.#...#
+#####.#.#.###.###.#.#.###
+#....S#....S#....S#....S#
+#########################
+
+#########################
+#@..#...#@....#.#@......#
+#.#.#.#.#.#####.#.#.#####
+#.#...#.#.#.....#.#.....#
+#.#######.#.###.#.#####.#
+#...#...#.#...#.#.#...#.#
+#.#.#.###.###.#.#.###.#.#
+#.#....S#.....#S#...#..S#
+#########################
+</script>
+<script type="text/plain" id="input-problem">#################################
+#@#.....#@....#.#@......#@..#...#
+#.#.###.#.#.#.#.#######.###.#.#.#
+#.#.#...#.#.#...#...#...#...#.#.#
+#.#.#####.#.#.###.#.#.###.#####.#
+#.#.#...#.#.#.#.#.#.#...#.....#.#
+#.#.#.#.#.#.###.#.#.###.#####.#.#
+#.....#S#.#....S#.#....S#......S#
+#################################
+
+#########################################################################
+#@....#@..#.#@#...#@....#@....#@#...#@....#@....#@....#@#...#@....#@....#
+#.###.#.#.#.#.###.#####.#.#.#.#.###.#####.###.#.#.###.#.###.#####.###.#.#
+#...#.#.#.#.#.#...#...#.#.#.#.#...#.#...#.#.#.#.#.#...#...#.#.....#...#.#
+#.###.###.#.#.#.###.#.#.###.#.#.###.#.###.#.###.#.###.#.#.#.#.#####.#####
+#.#..S#....S#....S#.#..S#...#S#....S#....S#....S#...#S#.#..S#....S#....S#
+#########################################################################
+
+#########################################
+#@......#@#.....#@..#...#@......#@......#
+###.###.#.#.###.#.#.#.#.#.#####.#.###.###
+#...#.#.#.#.#...#.#.#.#.#.#.....#...#...#
+#.###.#.#.#.#.#.#.###.#.#.#####.#.#####.#
+#.#...#.#.#.#.#.#...#.#.#.....#.#.#...#.#
+#.###.#.#.###.#.#.#.#.#########.#.#.###.#
+#...#..S#.....#S#.#....S#......S#.#....S#
+#########################################
+
+#################################################
+#@..............#@....#.........#@..#.......#...#
+#.###############.###.#.#######.#.#.#.#.###.#.#.#
+#.#.............#.#.#...#...#...#.#...#.#.#...#.#
+#.#.#########.#.#.#.#####.#.#.###.#####.#.#####.#
+#...#.#.....#.#.#.#...#...#.#...#.....#.#.....#.#
+#.###.#.###.#.#.#.###.#.#######.#####.#.###.###.#
+#.#...#.#.#.#.#.#.....#.#.......#.....#...#.....#
+#.#.#.#.#.#.###.###.###.#.#######.#######.#.#####
+#...#.#.#.#...#.#...#...#.#.....#.#.....#.#.....#
+#######.#.###.#.#.###.###.###.#.#.#.#####.#######
+#...#...#...#...#.#.#.#.....#.#.#...#.....#.....#
+#.#.#.###.#.###.#.#.#.#####.#.#.###.#.#########.#
+#.#...#.#.#.....#...#.......#.#.#.#.#.....#.....#
+#######.#.#########.###########.#.#.#####.#.#####
+#..............S#..............S#.......#......S#
+#################################################
+
+#################################################################################################
+#@#.......#...#...#.......#.....................#@..#.....#...#...............#.....#...........#
+#.#.#####.#.#.#.#.#.#####.#.#####.###############.#.#.###.#.#.#.###.#########.#.###.#.#.#######.#
+#.#.....#...#...#...#...#.#.#...#.........#.....#.#...#...#.#...#...#...#...#...#.#.#.#.#...#...#
+#.#####.#############.#.###.#.#.#########.#.###.#.#.#######.#####.#.#.#.###.#####.#.###.#.###.###
+#.#...#.....#.......#.#.#.....#...#.....#...#.#.#.#.#.....#...#.#.#.#.#...#.......#.....#.#...#.#
+#.#.#.#####.###.#####.#.#.#######.###.#####.#.#.#.#.#.###.###.#.#.###.###.#.#####.#######.#.###.#
+#.#.#.....#.#...#.....#.....#...#...#.#...#...#.#.#.#...#...#...#.....#...#...#...#.......#...#.#
+#.#.#####.#.#.#.#.###########.#.###.#.#.#.#.###.#.###.#####.###.#######.#####.#.###.#####.###.#.#
+#.#.#...#...#.#.#.#...........#.#...#.#.#.#.#...#.....#.......#.#.....#.....#.#.....#...#...#.#.#
+#.#.#.#.#####.###.#.###########.#.###.#.#.###.#.#######.#####.#.###.#.#####.###.#######.###.#.#.#
+#.#.#.#...#.......#.#.#.........#.#...#.#.#...#.#.......#.....#.....#.....#...#.....#.....#.#...#
+#.#.#.#####.#######.#.#.#########.#.###.#.#.###.#.###.###################.###.#####.#.#####.###.#
+#...#.....#.#.......#.#.#...#...#.#...#.#.#...#.#.#...#.....#...#.........#...#...#.#.#...#...#.#
+#.#######.#.#.#######.#.#.#.#.#.#.###.#.#.#.#.###.#####.###.#.#.#.#########.###.###.#.#.#.#.###.#
+#.....#...#.#.#.......#.#.#...#...#...#.#.#.#...#.#.....#.#...#.#.#...#...#.#...#...#...#.#.#...#
+#####.#.###.#.###.#####.#########.#.#.#.#.#####.#.#.#####.#####.#.#.#.#.#.#.###.#.#####.#.#.#.###
+#...#.#.....#...#...#...#.......#...#.#.#.......#.#...#.......#.#.#.#...#.#...#...#...#.#.#...#.#
+#.###.#.#######.#.#.#.###.#####.#####.#.#######.#.###.#.#######.#.#.#####.###.#.###.#.###.#####.#
+#.#...#...#.#...#.#.#.#...#...#.#.....#.#.......#.....#.#.....#...#...#...#.#.#.....#.......#...#
+#.#.#####.#.#.###.#.#.###.#.#.#.#####.#.#########.#####.#.###.#######.#.#.#.#.#############.###.#
+#.#...#.....#.#...#...#...#.#.#.....#.#.#.......#.#...#...#.#...#...#.#.#...#...#.....#...#...#.#
+#.###.#.#####.#.#######.###.#######.#.#.#.#####.#.#.###.###.#.###.#.#.#.###.###.#.###.#.#.###.#.#
+#...#.#...#...#.........#.........#.#.#...#...#.#.#.........#...#.#...#.#...#.#.#...#...#...#.#.#
+#.#.#.###.#.#.###########.###.###.#.#######.#.#.#.#############.#.#####.#.###.#.###.#######.#.#.#
+#.#.#.#...#.#.#.....#...#.#.#.#...#.......#.#...#.#...#...#...#.....#...#.....#...#.#.....#.#.#.#
+#.###.#.###.#.#.###.#.#.#.#.#.#.#########.#.###.#.#.#.#.#.#.#.#######.#.#########.#.#.###.#.#.#.#
+#.#...#.#...#.#...#.#.#.#...#.#...#.....#.#...#.#...#...#...#.#.......#.#.......#.#.#.#.#.#.#.#.#
+#.#.###.#.#######.#.#.#.###.#.#####.###.#.###.#.#############.#.#####.#########.#.#.#.#.#.#.#.#.#
+#...#...#.......#.#.#.#...#.#.....#...#.....#.#.#.....#.....#...#.#...#.....#...#...#.#.....#...#
+#.#########.###.#.#.#.###.#.#####.#.#######.#.#.#.#.###.#.#######.#.###.###.#.###.###.###########
+#.#.......#...#...#.....#.#.....#...#...#.#...#.#.#...#.#.....#.....#...#.#.#.#.....#.....#.....#
+#.#.#####.###.###########.###########.#.#.#####.#.###.#.#####.#.#####.###.#.#.#########.#.#.###.#
+#.#...#.#...#.....#...#...#.........#.#.#.....#.#.#.#.......#.#...#.#.#...#.#.........#.#.#.#.#.#
+#.###.#.###.#######.#.#.#.#.#######.#.#.#.#####.#.#.#########.###.#.#.#.#.#.#########.#.#.#.#.#.#
+#.....#...#...#.....#...#.#.#.....#...#.#...#...#.#.....#.......#...#...#.#.....#.....#.#.....#.#
+#######.#.###.#.#########.#.#####.#####.#.#.#.###.###.###.#####.###.#####.###.###.#######.#####.#
+#...#...#.#.#.#...#...#...#.......#.....#.#...#.#...#...#...#.#...#...#.#...#...#.#.....#...#...#
+#.#.#.###.#.#.###.#.#.###########.#.#########.#.###.###.###.#.#.#####.#.###.###.#.#.###.#####.#.#
+#.#...#.....#...#...#.....#.......#.........#...#.#.....#...#...#.....#...#...#...#.#.........#.#
+#.#############.#.#######.#.###############.###.#.#.#####.###.###.#######.###.#####.###########.#
+#.#...#.......#.#...#...#.#...........#.#...#.#.#.#.#.....#.#.#.#.#...#.....#.....#.........#...#
+#.#.#.#.#####.#.###.#.#.#.#.#########.#.#.###.#.#.#.#.#####.#.#.#.#.#.#.#########.#.#######.#.###
+#...#...#...#.#...#...#.#...#.......#...#...#...#...#.#.........#.#.#.#...#.......#.#.......#.#.#
+#.#######.###.###.#.#########.#####.#######.#.###.###.#.#########.#.#.###.#.#########.#######.#.#
+#.#.....#...#...#.#.#...#...#...#.#.....#...#...#.#...#.#...#...#...#...#.#...#.......#...#...#.#
+#.#.###.###.###.#.###.#.#.#.###.#.#####.#.#####.#.#.#####.#.#.#.#######.#.###.#####.###.###.###.#
+#...#.........#.......#...#.....#.........#....S#.#.......#...#.............#.......#..........S#
+#################################################################################################
+</script>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const HOLD = 40;              // ticks to linger on a finished region
+
+let regions = [], playing = true;
+// animation cursor
+let ri = 0, bi = 0, phase = 'flood', t = 0, done = false, part = 1;
+const LETTER = 'UDLR';
+const value = r => part === 1 ? r.total : r.total2;
+
+// ------------------------------------------------------------------ solving
+function bfs(reg, start) {
+  const { w, h, map } = reg, dist = new Int32Array(w * h).fill(-1), q = [start];
+  dist[start] = 0;
+  for (let qi = 0; qi < q.length; qi++) {
+    const p = q[qi], r = (p / w) | 0, c = p % w;
+    for (const [dr, dc] of DIRS) {
+      const nr = r + dr, nc = c + dc, n = nr * w + nc;
+      if (nr < 0 || nc < 0 || nr >= h || nc >= w || map[nr][nc] === '#' || dist[n] >= 0) continue;
+      dist[n] = dist[p] + 1;
+      q.push(n);
+    }
+  }
+  return dist;
+}
+
+// min-cost assignment robots -> distinct shelters (DP over taken-shelter bitmask)
+function assign(cost, n, m) {
+  const INF = 1e15, best = new Float64Array(1 << m).fill(INF), from = new Int32Array(1 << m).fill(-1);
+  best[0] = 0;
+  const pop = x => { let k = 0; while (x) { x &= x - 1; k++; } return k; };
+  for (let mask = 0; mask < 1 << m; mask++) {
+    const i = pop(mask);
+    if (best[mask] >= INF || i >= n) continue;
+    for (let j = 0; j < m; j++) {
+      if (mask & (1 << j)) continue;
+      const nm = mask | (1 << j), v = best[mask] + cost[i][j];
+      if (v < best[nm]) { best[nm] = v; from[nm] = j; }
+    }
+  }
+  let bm = -1;
+  for (let mask = 0; mask < 1 << m; mask++) if (pop(mask) === n && (bm < 0 || best[mask] < best[bm])) bm = mask;
+  const pick = new Array(n);
+  for (let i = n - 1, mask = bm; i >= 0; i--) { pick[i] = from[mask]; mask &= ~(1 << from[mask]); }
+  return pick;
+}
+
+function solveRegion(lines) {
+  const h = lines.length, w = Math.max(...lines.map(l => l.length));
+  const map = lines.map(l => l.padEnd(w, '#'));
+  const robots = [], shelters = [];
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    if (map[r][c] === '@') robots.push(r * w + c);
+    else if (map[r][c] === 'S') shelters.push(r * w + c);
+  }
+  const reg = { w, h, map, robots, shelters };
+  const dists = robots.map(p => bfs(reg, p));
+  const cost = dists.map(d => shelters.map(s => d[s] < 0 ? 1e9 : d[s]));
+  const pick = assign(cost, robots.length, shelters.length);
+  reg.plans = robots.map((p, i) => {
+    const dist = dists[i], s = shelters[pick[i]], d = dist[s];
+    // layers[k] = tiles at BFS distance k (only up to the shelter's distance)
+    const layers = Array.from({ length: d + 1 }, () => []);
+    for (let k = 0; k < dist.length; k++) if (dist[k] >= 0 && dist[k] <= d) layers[dist[k]].push(k);
+    // trace back from the shelter to the robot along decreasing distance
+    const path = [s];
+    for (let cur = s; dist[cur] > 0;) {
+      const r = (cur / w) | 0, c = cur % w;
+      for (const [dr, dc] of DIRS) {
+        const nr = r + dr, nc = c + dc, n = nr * w + nc;
+        if (nr >= 0 && nc >= 0 && nr < h && nc < w && dist[n] === dist[cur] - 1) { cur = n; break; }
+      }
+      path.push(cur);
+    }
+    path.reverse();
+    return { start: p, shelter: s, d, dist, layers, path };
+  });
+  reg.total = reg.plans.reduce((a, pl) => a + pl.d, 0);
+  reg.bc = broadcastSolve(reg);
+  reg.total2 = reg.bc ? reg.bc.dirs.length : 0;
+  return reg;
+}
+
+// ------------------------------------------------------------------ Part 2: broadcast mode
+// Each robot gets its own little automaton (tiles of its compartment, moves, shelters). We need the
+// shortest instruction word that leaves every automaton on a shelter at once: BFS over joint states,
+// pruned by an exact lower bound (for each pair of robots, how many broadcasts that pair alone needs).
+function broadcastSolve(reg) {
+  const { w, h, map } = reg;
+  const open = (r, c) => r >= 0 && c >= 0 && r < h && c < w && map[r][c] !== '#';
+  const bots = reg.robots.map(start => {
+    const tiles = [start], idx = new Map([[start, 0]]);
+    for (let i = 0; i < tiles.length; i++) {
+      const r = (tiles[i] / w) | 0, c = tiles[i] % w;
+      for (const [dr, dc] of DIRS) {
+        const q = (r + dr) * w + c + dc;
+        if (open(r + dr, c + dc) && !idx.has(q)) { idx.set(q, tiles.length); tiles.push(q); }
+      }
+    }
+    const n = tiles.length, next = new Int32Array(n * 4), shelter = new Uint8Array(n);
+    const prev = DIRS.map(() => Array.from({ length: n }, () => []));
+    tiles.forEach((p, t) => {
+      const r = (p / w) | 0, c = p % w;
+      shelter[t] = map[r][c] === 'S' ? 1 : 0;
+      DIRS.forEach(([dr, dc], d) => {
+        const to = open(r + dr, c + dc) ? idx.get((r + dr) * w + c + dc) : t;
+        next[t * 4 + d] = to; prev[d][to].push(t);
+      });
+    });
+    return { tiles, n, next, shelter, prev };
+  });
+  const shared = bots.some((b, i) => reg.robots.some((p, j) => j !== i && b.tiles.includes(p)));
+  if (shared) return null; // robots sharing a compartment would need collision rules; not in the inputs
+
+  const pairDist = (a, b) => {
+    const dist = new Int32Array(a.n * b.n).fill(-1), q = new Int32Array(a.n * b.n);
+    let qh = 0, qt = 0;
+    for (let i = 0; i < a.n; i++) for (let j = 0; j < b.n; j++)
+      if (a.shelter[i] && b.shelter[j]) { dist[i * b.n + j] = 0; q[qt++] = i * b.n + j; }
+    while (qh < qt) {
+      const s = q[qh++], i = (s / b.n) | 0, j = s % b.n;
+      for (let d = 0; d < 4; d++) for (const pi of a.prev[d][i]) for (const pj of b.prev[d][j]) {
+        const k = pi * b.n + pj;
+        if (dist[k] < 0) { dist[k] = dist[s] + 1; q[qt++] = k; }
+      }
+    }
+    return dist;
+  };
+  const n = bots.length, pairs = [];
+  for (let a = 0; a < n; a++) for (let b = n > 1 ? a + 1 : a; b < n; b++) pairs.push([a, b, pairDist(bots[a], bots[b])]);
+  const bound = pos => {
+    let m = 0;
+    for (const [a, b, dist] of pairs) { const d = dist[pos[a] * bots[b].n + pos[b]]; if (d < 0) return 1e9; if (d > m) m = d; }
+    return m;
+  };
+  const mult = [];
+  let span = 1;
+  for (const b of bots) { mult.push(span); span *= b.n; }
+  if (span > Number.MAX_SAFE_INTEGER) return null;
+  const pack = pos => pos.reduce((k, p, i) => k + p * mult[i], 0);
+  const unpack = k => bots.map((b, i) => Math.floor(k / mult[i]) % b.n);
+
+  const start = bots.map(() => 0);
+  let limit = bound(start);
+  if (limit >= 1e9) return null;
+  for (;;) {
+    const parent = new Map([[pack(start), -1]]);
+    let layer = [pack(start)], goal = -1;
+    for (let depth = 0; layer.length && goal < 0; depth++) {
+      const nl = [];
+      for (const key of layer) {
+        const pos = unpack(key);
+        if (pos.every((p, i) => bots[i].shelter[p])) { goal = key; break; }
+        for (let d = 0; d < 4; d++) {
+          const nx = pos.map((p, i) => bots[i].next[p * 4 + d]);
+          if (depth + 1 + bound(nx) > limit) continue;
+          const k = pack(nx);
+          if (!parent.has(k)) { parent.set(k, key * 4 + d); nl.push(k); }
+        }
+      }
+      layer = nl;
+    }
+    if (goal >= 0) {
+      const dirs = [];
+      for (let k = goal; parent.get(k) >= 0; k = Math.floor(parent.get(k) / 4)) dirs.push(parent.get(k) % 4);
+      dirs.reverse();
+      // grid cell of every robot after each instruction
+      const steps = [bots.map(b => b.tiles[0])];
+      let cur = start.slice();
+      for (const d of dirs) { cur = cur.map((p, i) => bots[i].next[p * 4 + d]); steps.push(cur.map((p, i) => bots[i].tiles[p])); }
+      return { dirs, steps, shelter: bots.map(b => new Set(b.tiles.filter((_, t) => b.shelter[t]))) };
+    }
+    limit++;
+  }
+}
+
+// ------------------------------------------------------------------ animation state
+function load() {
+  const raw = $('input-' + $('dataset').value).textContent.replace(/\r/g, '').trim();
+  regions = raw.split(/\n\s*\n/).map(b => solveRegion(b.split('\n').filter(l => l.length)));
+  restart();
+}
+function jump(k) { ri = k; bi = 0; phase = part === 1 ? 'flood' : 'run'; t = 0; done = false; update(); }
+function restart() { jump(0); }
+
+function tick() {
+  if (done) return;
+  const reg = regions[ri], plan = reg.plans[bi];
+  t++;
+  if (phase === 'run' && t >= reg.total2) { phase = 'hold'; t = 0; }
+  else if (phase === 'flood' && t > plan.d) { phase = 'walk'; t = 0; }
+  else if (phase === 'walk' && t >= plan.d) {
+    if (bi + 1 < reg.plans.length) { bi++; phase = 'flood'; t = 0; }
+    else { phase = 'hold'; t = 0; }
+  } else if (phase === 'hold' && t >= HOLD) {
+    if (ri + 1 < regions.length) jump(ri + 1);
+    else done = true;
+  }
+}
+
+// moves made so far in the current region
+function movesSoFar() {
+  const reg = regions[ri];
+  if (part === 2) return phase === 'hold' ? reg.total2 : t;
+  let m = 0;
+  for (let i = 0; i < bi; i++) m += reg.plans[i].d;
+  if (phase === 'walk') m += t;
+  if (phase === 'hold') m = reg.total;
+  return m;
+}
+const regionDone = k => k < ri || (k === ri && phase === 'hold');
+
+function update() {
+  if (!regions.length) return;
+  const reg = regions[ri], plan = reg.plans[bi];
+  $('region').textContent = `${ri + 1} / ${regions.length}  (${reg.w}×${reg.h})`;
+  $('explain').textContent = part === 1
+    ? 'Part 1: for each robot a breadth-first search floods outward one step at a time (green wave) until it reaches a shelter; the shortest path is traced back (gold) and the robot walks it. A region\'s minimum is the sum of its robots\' walks.'
+    : 'Part 2: every instruction is broadcast to all robots at once; blocked robots stay put. The sequence shown is a shortest one, found by a BFS over all robots\' positions together, pruned with exact pair-wise lower bounds. Robots glow gold while standing on a shelter.';
+  if (part === 2) {
+    const L = reg.total2, k = phase === 'hold' ? L : t;
+    const onShelter = reg.bc ? reg.bc.steps[k].filter((p, i) => reg.bc.shelter[i].has(p)).length : 0;
+    $('robot').textContent = `${onShelter} / ${reg.robots.length} on shelters`;
+    $('phase').textContent = phase === 'hold' ? 'region done' : 'broadcasting';
+    $('layerLabel').textContent = 'Instruction';
+    $('layer').textContent = k < L ? `${k + 1} / ${L}  (${'↑↓←→'[reg.bc.dirs[k]]})` : `${L} / ${L}`;
+    $('movesLabel').textContent = 'Broadcasts this region';
+    const a = Math.max(0, k - 40), b = Math.min(L, k + 40), d = reg.bc ? reg.bc.dirs.map(x => LETTER[x]) : [];
+    $('seq').innerHTML = (a ? '…' : '') + `<i>${d.slice(a, k).join('')}</i>` + (k < L ? `<b>${d[k]}</b>` : '') + d.slice(k + 1, b).join('') + (b < L ? '…' : '');
+  } else {
+    $('robot').textContent = phase === 'hold' ? 'all sheltered' : `${bi + 1} / ${reg.plans.length}`;
+    $('phase').textContent = { flood: 'BFS flood', walk: 'walking', hold: 'region done' }[phase];
+    $('layerLabel').textContent = 'BFS distance';
+    $('layer').textContent = phase === 'flood' ? `${Math.min(t, plan.d)} / ${plan.d}` : `${plan.d}`;
+    $('movesLabel').textContent = 'Moves this region';
+    $('seq').innerHTML = '';
+  }
+  $('moves').textContent = movesSoFar();
+  const fin = regions.filter((_, k) => regionDone(k));
+  const prod = fin.reduce((p, r) => p * BigInt(value(r)), 1n);
+  $('answer').innerHTML = fin.length
+    ? `${fin.map(value).join(' × ')}<br>= ${prod.toLocaleString()}` + (fin.length === regions.length ? `<br><span style="font-size:14px;color:#00cc00">Part ${part} answer</span>` : '')
+    : '-';
+  $('regions').innerHTML = regions.map((r, k) => {
+    const cls = k === ri ? 'cur' : regionDone(k) ? 'done' : '';
+    const val = regionDone(k) ? value(r) : k === ri ? `${movesSoFar()}…` : '?';
+    return `<div class="lead ${cls}" data-k="${k}"><span>#${k + 1} · ${r.plans.length} robots</span><span>${val}</span></div>`;
+  }).join('');
+}
+$('regions').onclick = e => { const el = e.target.closest('.lead'); if (el) jump(+el.dataset.k); };
+
+// ------------------------------------------------------------------ drawing
+function draw() {
+  const W = cv.width = innerWidth, H = cv.height = innerHeight;
+  ctx.fillStyle = '#0f0f23'; ctx.fillRect(0, 0, W, H);
+  if (!regions.length) return;
+  const reg = regions[ri], { w, h, map } = reg;
+  // fit between the side panels when wide enough, otherwise use the whole width
+  let x0 = 330, x1 = W - 280, y0 = 20, y1 = H - 80;
+  if (x1 - x0 < 300) { x0 = 10; x1 = W - 10; y0 = 300; }
+  const cs = Math.max(2, Math.min((x1 - x0) / w, (y1 - y0) / h, 40));
+  const ox = (x0 + x1 - cs * w) / 2, oy = (y0 + y1 - cs * h) / 2;
+  const g = cs > 6 ? 1 : 0;
+
+  // tiles
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    ctx.fillStyle = map[r][c] === '#' ? '#2a3a66' : '#15152e';
+    ctx.fillRect(ox + c * cs, oy + r * cs, cs - g, cs - g);
+  }
+
+  if (part === 2) { drawBroadcast(reg, ox, oy, cs, g, x0, x1, H); return; }
+
+  const plan = reg.plans[bi];
+  // BFS wavefront for the active robot
+  if (phase === 'flood' || phase === 'walk') {
+    const upto = phase === 'flood' ? Math.min(t, plan.d) : plan.d;
+    for (let k = 0; k <= upto; k++) {
+      const age = upto - k;
+      const front = phase === 'flood' && age === 0;
+      ctx.fillStyle = front ? '#aaffaa' : `rgba(0,204,0,${phase === 'walk' ? 0.18 : Math.max(0.2, 0.75 - age * 0.03)})`;
+      for (const p of plan.layers[k]) ctx.fillRect(ox + (p % w) * cs, oy + ((p / w) | 0) * cs, cs - g, cs - g);
+    }
+  }
+
+  // paths: finished robots (dim gold), active robot (bright gold while walking)
+  const drawPath = (pl, n, color, lw) => {
+    ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i <= n && i < pl.path.length; i++) {
+      const p = pl.path[i], x = ox + (p % w + 0.5) * cs - g / 2, y = oy + (((p / w) | 0) + 0.5) * cs - g / 2;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  };
+  reg.plans.forEach((pl, i) => {
+    if (i < bi || phase === 'hold') drawPath(pl, pl.d, 'rgba(255,255,102,0.45)', Math.max(1, cs * 0.25));
+  });
+  if (phase === 'walk') {
+    drawPath(plan, plan.d, 'rgba(255,255,102,0.35)', Math.max(1, cs * 0.3));
+    drawPath(plan, t, '#ffff66', Math.max(1.5, cs * 0.35));
+  }
+
+  // shelters
+  for (const s of reg.shelters) {
+    const x = ox + (s % w) * cs, y = oy + ((s / w) | 0) * cs;
+    ctx.strokeStyle = '#ffff66'; ctx.lineWidth = Math.max(1, cs * 0.12);
+    ctx.strokeRect(x + cs * 0.1, y + cs * 0.1, cs * 0.8 - g, cs * 0.8 - g);
+  }
+
+  // robots
+  reg.plans.forEach((pl, i) => {
+    let p = pl.start;
+    if (i < bi || phase === 'hold') p = pl.shelter;
+    else if (i === bi && phase === 'walk') p = pl.path[Math.min(t, pl.d)];
+    const x = ox + (p % w + 0.5) * cs - g / 2, y = oy + (((p / w) | 0) + 0.5) * cs - g / 2;
+    const home = p === pl.shelter;
+    ctx.fillStyle = home ? '#ffff66' : i === bi && phase !== 'hold' ? '#ffffff' : '#00cc00';
+    ctx.beginPath(); ctx.arc(x, y, Math.max(2, cs * 0.36), 0, 7); ctx.fill();
+  });
+
+  // caption
+  ctx.fillStyle = '#777799'; ctx.font = '14px Consolas, monospace'; ctx.textAlign = 'center';
+  ctx.fillText(`region ${ri + 1}: ${reg.plans.length} robots, ${reg.shelters.length} shelters` +
+    (regionDone(ri) ? ` — minimum ${reg.total} moves` : ''), (x0 + x1) / 2, Math.min(H - 70, oy + cs * h + 22));
+  ctx.textAlign = 'left';
+}
+
+function drawBroadcast(reg, ox, oy, cs, g, x0, x1, H) {
+  const { w, h } = reg, bc = reg.bc;
+  const cx = p => ox + (p % w + 0.5) * cs - g / 2, cy = p => oy + (((p / w) | 0) + 0.5) * cs - g / 2;
+  for (const s of reg.shelters) {
+    ctx.strokeStyle = '#ffff66'; ctx.lineWidth = Math.max(1, cs * 0.12);
+    ctx.strokeRect(ox + (s % w) * cs + cs * 0.1, oy + ((s / w) | 0) * cs + cs * 0.1, cs * 0.8 - g, cs * 0.8 - g);
+  }
+  if (!bc) return;
+  const k = phase === 'hold' ? bc.dirs.length : t;
+  // trails: where each robot has been so far
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (let i = 0; i < reg.robots.length; i++) {
+    ctx.strokeStyle = 'rgba(0,204,0,0.55)'; ctx.lineWidth = Math.max(1, cs * 0.25);
+    ctx.beginPath();
+    for (let s = 0; s <= k; s++) { const p = bc.steps[s][i]; s ? ctx.lineTo(cx(p), cy(p)) : ctx.moveTo(cx(p), cy(p)); }
+    ctx.stroke();
+  }
+  // robots: gold while on a shelter
+  bc.steps[k].forEach((p, i) => {
+    const home = bc.shelter[i].has(p);
+    ctx.fillStyle = home ? '#ffff66' : '#ffffff';
+    ctx.beginPath(); ctx.arc(cx(p), cy(p), Math.max(2, cs * 0.36), 0, 7); ctx.fill();
+  });
+  ctx.fillStyle = '#777799'; ctx.font = '14px Consolas, monospace'; ctx.textAlign = 'center';
+  ctx.fillText(`region ${ri + 1}: ${reg.robots.length} robots, broadcast mode` +
+    (regionDone(ri) ? ` — minimum ${reg.total2} instructions` : ''), (x0 + x1) / 2, Math.min(H - 70, oy + cs * h + 22));
+  ctx.textAlign = 'left';
+}
+
+let acc = 0;
+function loop() {
+  if (playing && !done && regions.length) {
+    // speed 1..100 -> 0.1 .. ~25 ticks per frame (exponential feel)
+    acc += 0.1 * Math.pow(250, (+$('speed').value - 1) / 99);
+    let n = Math.floor(acc); acc -= n;
+    if (n) { while (n-- > 0 && !done) tick(); update(); }
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+$('dataset').onchange = load;
+$('part').onchange = () => { part = +$('part').value; restart(); };
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+$('reset').onclick = restart;
+$('finish').onclick = () => { ri = regions.length - 1; bi = regions[ri].plans.length - 1; phase = 'hold'; t = 0; done = true; update(); };
+// allow deep links like visualize.html#part2
+if (location.hash === '#part2') { $('part').value = '2'; part = 2; }
+load();
+loop();
+</script>
+</body>
+</html>
