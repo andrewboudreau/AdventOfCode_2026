@@ -103,10 +103,14 @@ body:has(.expanded) { overflow: hidden }
 </style>
 <!-- /theme -->
 <style>
-  .hist { display: flex; align-items: center; gap: 6px; font-family: Consolas, monospace; font-size: 13px; margin: 3px 0; }
+  .hist { display: grid; grid-template-columns: 36px minmax(0, 1fr) 44px; align-items: center; gap: 6px; font-family: Consolas, monospace; font-size: 13px; margin: 3px 0; }
   .hist .lbl { width: 34px; color: #aaa; }
   .hist .bar { height: 12px; border-radius: 3px; }
-  .hist .n { color: #fff; }
+  .hist .n { color: #fff; text-align: right; }
+  #info:has(#answer[hidden])::after {
+    content: "Finding the shortest pattern…"; display: block; margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; line-height: 25.5px;
+  }
 </style>
 </head>
 <body>
@@ -146,11 +150,12 @@ body:has(.expanded) { overflow: hidden }
 </section>
 <section class="panel guide" id="guide">
   <h2>How it works</h2>
-  <p class="small">A list of p instructions puts instruction i % p at position i, so the barcode is folded into rows of p:
-    each column must hold at most one known colour (<b>?</b> fits anything). Red columns conflict. The first p with no
-    conflicts is the answer for that barcode; Part 1 adds them all up.
-    The wall below has one tile per barcode, coloured by its answer.
-    Part 2 joins all lines into one giant barcode and folds that instead; the example for Part 2 is the puzzle's second example.</p>
+  <p class="small">The printer repeats a pattern of <b>p</b> colours. Fold the barcode into rows of that length.
+    All the known colours in a column must agree. A <b>?</b> can be any colour. Red outlines show disagreements,
+    and <b>*</b> marks a slot with no known colour.</p>
+  <p class="small"><b>Part 1</b> adds the shortest lengths. Each tile represents one barcode.
+    <b>Part 2</b> joins all the lines before looking for a single repeating pattern.
+    Choose <b>Example</b> to follow individual attempts.</p>
 </section>
 </div>
 <aside>
@@ -4212,11 +4217,12 @@ const COLOR = { r: '#ff5a5a', o: '#ffaa3c', y: '#ffda70', g: '#42dc9f', b: '#64a
 const RGB = { r: [255, 90, 90], o: [255, 170, 60], y: [255, 255, 102], g: [0, 204, 0], b: [100, 160, 255], v: [190, 130, 255], '?': [42, 42, 74] };
 const UNKNOWN = '#2a2a4a';
 
-let part = 1, acc = 0;
+let part = 1, acc = 0, lastDisplay = -Infinity;
 // Part 1 state
 let codes = [], answers = [], total = 0, hist = [], maxLen = 1;
 let idx = 0, p = 1, last = null;
 // Part 2 state
+let visibleRows = 0;
 let giant = '', tries = [], tryPos = 0, foldCache = null;
 
 function datasetText() {
@@ -4241,21 +4247,27 @@ function restart() {
   answers = new Array(codes.length).fill(0);
   hist = new Array(maxLen + 1).fill(0);
   total = 0; idx = 0; p = 1; last = null; acc = 0;
-  tryPos = 0; foldCache = null;
+  tryPos = 0; foldCache = null; lastDisplay = -Infinity;
   update();
 }
 
 // Fold barcode into p columns; return per-column chosen colour and conflict flags.
-function analyse(code, p) {
-  const slot = new Array(p).fill('?'), bad = new Array(p).fill(false);
+function analyse(code, p, stopAtClash = false) {
+  const first = new Array(p).fill(-1), bad = new Array(p).fill(false);
+  let clash = null;
   for (let i = 0; i < code.length; i++) {
     const c = code[i];
     if (c === '?') continue;
     const r = i % p;
-    if (slot[r] === '?') slot[r] = c;
-    else if (slot[r] !== c) bad[r] = true;
+    if (first[r] < 0) first[r] = i;
+    else if (code[first[r]] !== c) {
+      bad[r] = true;
+      if (!clash) clash = { i, j: first[r] };
+      if (stopAtClash) return { clash };
+    }
   }
-  return { slot, bad, ok: !bad.some(Boolean) };
+  const slot = first.map(i => i < 0 ? '?' : code[i]);
+  return { slot, bad, clash, ok: !clash };
 }
 
 // Part 2: for every candidate p, where is the first clash (and which earlier cell it clashes with)?
@@ -4263,18 +4275,13 @@ function precomputePart2() {
   tries = [];
   const n = giant.length;
   for (let p = 1; p <= n; p++) {
-    const slot = new Array(p).fill(-1);
-    let clash = null;
-    for (let i = 0; i < n; i++) {
-      const c = giant[i];
-      if (c === '?') continue;
-      const r = i % p;
-      if (slot[r] < 0) slot[r] = i;
-      else if (giant[slot[r]] !== c) { clash = { i, j: slot[r] }; break; }
-    }
+    const { clash } = analyse(giant, p, true);
     tries.push({ p, clash });
     if (!clash) break;
   }
+  // Reserve enough rows for the final fold and every rejected pair.
+  visibleRows = Math.max(...tries.map(t => t.clash
+    ? Math.floor(t.clash.i / t.p) + 1 : Math.ceil(n / t.p)));
 }
 
 // One tick = test one candidate length.
@@ -4306,13 +4313,13 @@ function update() {
     const mx = Math.max(1, ...hist);
     let h = '';
     for (let k = 1; k <= maxLen; k++)
-      h += `<div class="hist"><span class="lbl">p=${k}</span><span class="bar" style="width:${Math.round(hist[k] / mx * 140)}px;background:${pColor(k)}"></span><span class="n">${hist[k]}</span></div>`;
+      h += `<div class="hist"><span class="lbl">p=${k}</span><span class="bar" style="width:${Math.round(hist[k] / mx * 100)}%;background:${pColor(k)}"></span><span class="n">${hist[k]}</span></div>`;
     $('hist').innerHTML = h;
   } else {
     const t = tries[tryPos - 1];
     $('glen').textContent = giant.length.toLocaleString();
     $('gtry').textContent = t ? t.p : '-';
-    $('gclash').textContent = t ? (t.clash ? `pos ${t.clash.i} vs ${t.clash.j}` : 'none - fits!') : '-';
+    $('gclash').textContent = t ? (t.clash ? `${t.clash.j + 1} and ${t.clash.i + 1}` : 'None') : '-';
     $('answer').textContent = finished() ? `Part 2: ${tries[tries.length - 1].p}` : '-';
     $('hist').innerHTML = `<canvas id="mini" width="208" height="150"></canvas>
       <p class="small">x: candidate p, y: position of the first clash. Wrong lengths fail just after the pattern wraps (the diagonal y = p).</p>`;
@@ -4330,12 +4337,10 @@ function cell(x, y, s, ch, opts = {}) {
   ctx.globalAlpha = opts.alpha ?? 1;
   ctx.fillStyle = ch === '?' ? UNKNOWN : COLOR[ch] || '#555';
   ctx.fillRect(x, y, s - 3, s - 3);
-  if (ch === '?' || opts.label) {
-    ctx.fillStyle = ch === '?' ? '#8888aa' : '#090f20';
-    ctx.font = `bold ${Math.floor(s * 0.5)}px Consolas, monospace`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(opts.label || ch, x + (s - 3) / 2, y + (s - 3) / 2 + 1);
-  }
+  ctx.fillStyle = ch === '?' ? '#c2cde1' : '#090f20';
+  ctx.font = `bold ${Math.floor(s * 0.55)}px Consolas, monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(opts.label || ch.toUpperCase(), x + (s - 3) / 2, y + (s - 3) / 2 + 1);
   if (opts.outline) {
     ctx.strokeStyle = opts.outline; ctx.lineWidth = 3;
     ctx.strokeRect(x - 1.5, y - 1.5, s, s);
@@ -4350,46 +4355,63 @@ function draw(W, H) {
   const x0 = 20, x1 = W - 20;
   ctx.textBaseline = 'alphabetic';
 
-  // ---- focused barcode
-  let wallTop = 150;
-  if (last) {
-    const { code, p, slot, bad, ok } = last;
-    const s = Math.min(40, Math.floor((x1 - x0 - 24) / (code.length * 2)));
-    ctx.fillStyle = '#a4b6cf'; ctx.font = '14px Segoe UI, sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(`barcode #${last.idx + 1}`, x0, 34);
-    for (let i = 0; i < code.length; i++) cell(x0 + i * s, 44, s, code[i]);
-
-    // folded grid: column r = positions with i % p == r
-    const fs = Math.min(30, Math.floor((H - 255) / code.length), s), gx = x0, gy = 116;
-    ctx.fillStyle = ok ? '#42dc9f' : '#ff5a5a'; ctx.font = 'bold 18px Consolas, monospace';
-    ctx.fillText(`p = ${p}  ${ok ? '✓ fits' : '✗ conflict'}`, gx, gy - 14);
-    ctx.fillStyle = '#a4b6cf'; ctx.font = '12px Consolas, monospace';
-    ctx.fillText('instructions', gx + p * fs + 10, gy + 18);
-    for (let r = 0; r < p; r++) {
-      const ch = bad[r] ? '?' : slot[r];
-      cell(gx + r * fs, gy, fs, ch, { label: bad[r] ? '✗' : (slot[r] === '?' ? '*' : ''),
-        outline: bad[r] ? '#ff5a5a' : null });
-    }
-    const rows = Math.ceil(code.length / p);
-    for (let i = 0; i < code.length; i++) {
-      const r = i % p, row = Math.floor(i / p);
-      const ch = code[i];
-      cell(gx + r * fs, gy + 40 + row * fs, fs, ch, { outline: bad[r] && ch !== '?' ? '#ff5a5a' : null });
-    }
-    // printed result: repeat the instructions; unconstrained slots printed as faded 'r'
-    if (ok) {
-      const px = x0 + (x1 - x0) / 2 + 8, py = gy + 40;
-      ctx.fillStyle = '#a4b6cf'; ctx.font = '12px Consolas, monospace';
-      ctx.fillText('printed', px, py - 4);
-      for (let i = 0; i < code.length; i++) {
-        const sl = slot[i % p];
-        cell(px + i * fs, py, fs, sl === '?' ? 'r' : sl, { alpha: code[i] === '?' ? 0.45 : 1 });
-      }
-      ctx.fillStyle = '#ffda70'; ctx.font = 'bold 16px Consolas, monospace';
-      ctx.fillText(`${p} instruction${p > 1 ? 's' : ''}`, px, py + fs + 22);
-    }
-    wallTop = gy + 40 + Math.max(rows, 3) * fs + 30;
+  // Only the dataset and viewport determine the layout. Even a one-column
+  // fold of the longest barcode must fit without moving the results below.
+  const right = Math.round(W / 2) + 12;
+  const pitch = Math.floor(Math.min(40, (x1 - right) / maxLen));
+  const foldHeight = codes.length <= 10 ? H - 155 : H * 0.52 - 44;
+  const foldPitch = Math.min(pitch, Math.floor(foldHeight / maxLen));
+  const wallTop = Math.max(244, 44 + maxLen * foldPitch) + 44;
+  const active = last || { code: codes[0], idx: 0 };
+  const { code, slot, bad, ok, clash } = active;
+  function label(x, y, title, color = '#b2bfd3') {
+    ctx.fillStyle = color;
+    ctx.font = '600 16px Segoe UI, sans-serif';
+    ctx.fillText(title, x, y);
   }
+
+  label(x0, 24, 'Barcode #' + (active.idx + 1));
+  label(x0, 116, 'Instructions' + (last ? '  ·  p = ' + last.p : ''));
+  label(x0, 190, clash ? 'First conflict' : 'Printed result');
+  if (clash) label(x0, 222, `Squares ${clash.j + 1} and ${clash.i + 1} disagree`, '#ffaea8');
+  label(right, 30, 'Folded rows');
+  if (last) {
+    ctx.textAlign = 'right';
+    label(x1, 30, ok ? 'Fits' : 'Conflict', ok ? '#68efbe' : '#ff8383');
+    ctx.textAlign = 'left';
+  }
+
+  for (let i = 0; i < maxLen; i++) {
+    const x = x0 + i * pitch;
+    for (const y of clash ? [54, 126] : [54, 126, 204]) {
+      ctx.fillStyle = '#142137';
+      ctx.fillRect(x, y, pitch - 3, pitch - 3);
+    }
+    const conflict = clash && (i === clash.i || i === clash.j);
+    if (i < code.length) {
+      ctx.textAlign = 'center';
+      label(x + (pitch - 3) / 2, 46, i + 1, conflict ? '#ff8383' : '#92a6c2');
+      ctx.textAlign = 'left';
+      cell(x, 54, pitch, code[i], { outline: conflict ? '#ff8383' : null });
+    }
+    if (!last) continue;
+    if (i < last.p) {
+      cell(x, 126, pitch, bad[i] ? '?' : slot[i], {
+        label: bad[i] ? '×' : slot[i] === '?' ? '*' : '',
+        outline: bad[i] ? '#ff8383' : null
+      });
+    }
+    if (i >= code.length) continue;
+    const col = i % last.p;
+    cell(right + col * foldPitch, 44 + Math.floor(i / last.p) * foldPitch, foldPitch, code[i],
+      { outline: conflict ? '#ff8383' : null });
+    if (ok) cell(x, 204, pitch, slot[col] === '?' ? 'r' : slot[col],
+      { alpha: code[i] === '?' ? 0.5 : 1 });
+  }
+  label(x0, wallTop - 12, 'Solved barcodes');
+  ctx.textAlign = 'right';
+  label(x1, wallTop - 12, idx.toLocaleString() + ' / ' + codes.length.toLocaleString());
+  ctx.textAlign = 'left';
 
   // ---- wall of tiles: one per barcode, coloured by answer
   const y1 = H - 20;
@@ -4421,8 +4443,7 @@ function draw(W, H) {
 function foldImage(t) {
   if (foldCache && foldCache.t === t) return foldCache;
   const p = t.p, n = giant.length;
-  const lastRow = t.clash ? Math.floor(t.clash.i / p) : Math.ceil(n / p) - 1;
-  const rows = Math.min(Math.ceil(n / p), Math.max(lastRow + 3, 8), 600);
+  const rows = visibleRows;
   const off = document.createElement('canvas');
   off.width = p; off.height = rows;
   const octx = off.getContext('2d'), img = octx.createImageData(p, rows);
@@ -4446,11 +4467,11 @@ function drawPart2(W, H) {
   if (!t) return;
   const ok = !t.clash;
   ctx.fillStyle = ok ? '#42dc9f' : '#ff5a5a'; ctx.font = 'bold 18px Consolas, monospace';
-  ctx.fillText(`p = ${t.p}  ${ok ? '✓ every column has one colour' : `✗ clash at position ${t.clash.i}`}`, x0, 56);
+  ctx.fillText(`p = ${t.p}  ${ok ? '✓ all columns fit' : `✗ squares ${t.clash.j + 1} and ${t.clash.i + 1} clash`}`, x0, 56);
 
   const { off, rows } = foldImage(t);
   const bw = x1 - x0, bh = y1 - y0;
-  const cw = Math.min(28, bw / t.p), ch = Math.min(28, Math.max(cw, 12), bh / rows);
+  const ch = Math.min(28, bh / rows), cw = Math.min(ch, bw / t.p);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(off, x0, y0, t.p * cw, rows * ch);
   ctx.strokeStyle = '#344763'; ctx.lineWidth = 1; ctx.strokeRect(x0 - 0.5, y0 - 0.5, t.p * cw + 1, rows * ch + 1);
@@ -4498,13 +4519,23 @@ function advanceFrame(speed) {
   if (!finished()) {
     // log-scaled speed: ~0.5 to ~1000 candidate checks per second
     acc += 0.5 * speed / 60;
-    let changed = false;
-    while (acc >= 1 && !finished()) { acc -= 1; changed = tick() || changed; }
-    if (changed) update();
+    // Batch fast runs so the viewer can read a fold before it changes.
+    // Accumulate every check, including the ones between displayed folds.
+    const now = performance.now();
+    if (acc < 1 || now - lastDisplay < 300) return;
+    while (acc >= 1 && !finished()) { acc -= 1; tick(); }
+    lastDisplay = now;
+    update();
   }
 }
 
-$('dataset').onchange = load;
+// Let the short examples show each attempt unless the viewer chose a speed.
+let customSpeed = false;
+$('speed').addEventListener('input', () => { customSpeed = true; });
+$('dataset').onchange = () => {
+  if (!customSpeed) $('speed').value = $('dataset').value === 'sample' ? 28 : $('stage').dataset.speed;
+  load();
+};
 $('part').onchange = load;
 $('finish').onclick = () => { while (tick()); update(); };
 </script>
